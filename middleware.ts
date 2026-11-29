@@ -60,6 +60,8 @@ const isUnder = (pathname: string, base: string) =>
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Public uptime check: never require an admin session or cookies.
+  if (pathname === "/api/health") return NextResponse.next();
   const sessionCookie = req.cookies.get("euro_session")?.value;
   if (isUnder(pathname, "/admin") && pathname !== "/admin/login") {
     console.info("[admin-session] protected_path:", pathname, "cookie_present:", Boolean(sessionCookie));

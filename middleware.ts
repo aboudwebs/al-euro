@@ -85,11 +85,11 @@ export async function middleware(req: NextRequest) {
   }
 
   if (isUnder(pathname, "/admin")) {
-    if (pathname === "/admin/login") {
-      if (session?.role === "admin") return NextResponse.redirect(new URL("/admin", req.url));
-      if (session?.role === "worker") return NextResponse.redirect(new URL("/admin/orders", req.url));
-      return NextResponse.next();
-    }
+    // Always allow the login page to render. Middleware only validates the cookie
+    // signature; it cannot confirm account activity or token_version. Redirecting
+    // from login based on this partial check can loop with AdminLayout, which does
+    // the authoritative database-backed session validation.
+    if (pathname === "/admin/login") return NextResponse.next();
     if (!session) return NextResponse.redirect(new URL("/admin/login", req.url));
     if (session.role === "worker") {
       if (pathname === "/admin" || !(isUnder(pathname, "/admin/orders") || isUnder(pathname, "/admin/parts"))) {

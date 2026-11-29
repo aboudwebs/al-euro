@@ -62,6 +62,8 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // Public uptime check: never require an admin session or cookies.
   if (pathname === "/api/health") return NextResponse.next();
+  // Render the login page outside app/admin/layout.tsx, which protects every /admin route.
+  if (pathname === "/admin/login") return NextResponse.rewrite(new URL("/admin-login", req.url));
   const sessionCookie = req.cookies.get("euro_session")?.value;
   if (isUnder(pathname, "/admin") && pathname !== "/admin/login") {
     console.info("[admin-session] protected_path:", pathname, "cookie_present:", Boolean(sessionCookie));
@@ -87,11 +89,6 @@ export async function middleware(req: NextRequest) {
   }
 
   if (isUnder(pathname, "/admin")) {
-    // Always allow the login page to render. Middleware only validates the cookie
-    // signature; it cannot confirm account activity or token_version. Redirecting
-    // from login based on this partial check can loop with AdminLayout, which does
-    // the authoritative database-backed session validation.
-    if (pathname === "/admin/login") return NextResponse.next();
     if (!session) return NextResponse.redirect(new URL("/admin/login", req.url));
     if (session.role === "worker") {
       if (pathname === "/admin" || !(isUnder(pathname, "/admin/orders") || isUnder(pathname, "/admin/parts"))) {

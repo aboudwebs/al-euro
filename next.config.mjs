@@ -41,6 +41,21 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
 
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/app",
+          destination: "https://aboudwebs.github.io/Euro-car.syria/index.html",
+        },
+        {
+          source: "/app/:path*",
+          destination: "https://aboudwebs.github.io/Euro-car.syria/:path*",
+        },
+      ],
+    };
+  },
+
   async headers() {
     return [
       {

@@ -48,14 +48,28 @@ export async function GET(req: Request) {
     const results = await Promise.allSettled(batch.map(async (workshop) => {
       const userId = String(workshop.id);
       const startedAt = String(workshop.debt_started_at);
+      const eventKey = `debt-due-soon:${userId}:${startedAt}`;
       await notifyUser({
         userId,
         type: "debt_due_soon",
         title: "اقترب موعد تسديد الدين",
         body: "تبقّى يوم واحد على انتهاء مهلة تسديد مستحقاتك.",
-        eventKey: `debt-due-soon:${userId}:${startedAt}`,
+        eventKey,
         data: { screen: "dashboard" },
       });
+
+      // notifyUser intentionally absorbs delivery errors; confirm the in-app
+      // notification was persisted before marking this debt cycle as reminded.
+      const { data: savedNotification, error: notificationCheckError } = await db
+        .from("user_notifications")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("event_key", eventKey)
+        .maybeSingle();
+      if (notificationCheckError) throw notificationCheckError;
+      if (!savedNotification?.id) {
+        throw new Error("Debt reminder notification was not persisted");
+      }
 
       const { error: updateError } = await db.from("users")
         .update({ debt_reminder_sent_at: new Date().toISOString() })

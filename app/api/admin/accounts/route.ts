@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 // password_hash is never selected.
 const FIELDS =
-  "id, role, name, phone, license, license_verification_status, license_verification_workshop_name, license_verification_address, license_verification_evidence, license_verification_notes, license_verification_reviewed_at, city, specs, tier, debt_limit, debt_balance, cashback_balance, loyalty_season_spend, loyalty_season_started_at, my_ref_code, referred_by_code, is_active, created_at";
+  "id, role, name, phone, license, license_verification_status, license_verification_workshop_name, license_verification_address, license_verification_evidence, license_verification_notes, license_verification_reviewed_at, city, specs, tier, debt_limit, debt_balance, debt_started_at, cashback_balance, loyalty_season_spend, loyalty_season_started_at, my_ref_code, referred_by_code, is_active, created_at";
 
 export async function GET(req: Request) {
   const guard = await requireAdmin();
@@ -69,7 +69,7 @@ export async function GET(req: Request) {
     const activeSeason = seasonStart > 0 && Date.now() < seasonStart + 90 * 24 * 60 * 60 * 1000;
     const tier = u.role !== "workshop" ? u.tier : !activeSeason ? "Standard" : spend >= 50000 ? "Elite" : spend >= 30000 ? "Platinum" : spend >= 20000 ? "Gold" : spend >= 15000 ? "Silver" : spend >= 10000 ? "Bronze" : "Standard";
     const commissions = commissionTotals[u.id] ?? { available: 0, held: 0, requested: 0, paid: 0 };
-    return { ...u, tier, marketer_commissions: u.role === "marketer" ? {
+    return { ...u, debt_started_at: u.role === "workshop" ? u.debt_started_at : null, tier, marketer_commissions: u.role === "marketer" ? {
       available: Math.round(commissions.available * 100) / 100,
       held: Math.round(commissions.held * 100) / 100,
       requested: Math.round(commissions.requested * 100) / 100,

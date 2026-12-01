@@ -14,55 +14,82 @@ function authorized(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Run once daily from Supabase pg_cron. Reminds workshops 5 days before the 30-day debt deadline. */
+/** Run daily. Sends one reminder on debt-cycle day 29, before the 30-day deadline. */
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
 
   const db = getSupabaseAdmin();
-  const { data: workshops, error: workshopsError } = await db.from("users")
-    .select("id").eq("role", "workshop").eq("is_active", true).gt("debt_balance", 0);
-  if (workshopsError) {
-    console.error("[cron/debt-reminders] workshops", workshopsError);
+  const { data: workshops, error } = await db.from("users")
+    .select("id,debt_started_at")
+    .eq("role", "workshop")
+    .eq("is_active", true)
+    .gt("debt_balance", 0)
+    .not("debt_started_at", "is", null)
+    .is("debt_reminder_sent_at", null);
+
+  if (error) {
+    console.error("[cron/debt-reminders] workshops", error);
     return NextResponse.json({ error: "تعذر تحميل الورشات" }, { status: 500 });
-  }
-  const ids = (workshops ?? []).map((row) => String(row.id));
-  if (!ids.length) return NextResponse.json({ ok: true, reminders: 0 });
-
-  const { data: debits, error: ledgerError } = await db.from("debt_ledger")
-    .select("workshop_id,created_at").in("workshop_id", ids).eq("tx_type", "debit")
-    .order("created_at", { ascending: false }).limit(10000);
-  if (ledgerError) {
-    console.error("[cron/debt-reminders] ledger", ledgerError);
-    return NextResponse.json({ error: "تعذر تحميل سجل الديون" }, { status: 500 });
-  }
-
-  const latestDebit = new Map<string, string>();
-  for (const row of debits ?? []) {
-    const id = String(row.workshop_id);
-    if (!latestDebit.has(id)) latestDebit.set(id, String(row.created_at));
   }
 
   const now = Date.now();
-  const dueSoon = ids.filter((id) => {
-    const createdAt = latestDebit.get(id);
-    if (!createdAt) return false;
-    const ageDays = (now - new Date(createdAt).getTime()) / 86_400_000;
-    return ageDays >= 25 && ageDays < 30;
+  const dueSoon = (workshops ?? []).filter((workshop) => {
+    const startedAt = Date.parse(String(workshop.debt_started_at));
+    if (!Number.isFinite(startedAt)) return false;
+    const ageDays = (now - startedAt) / 86_400_000;
+    return ageDays >= 29 && ageDays < 30;
   });
 
+  let reminders = 0;
+  const failures: string[] = [];
+
   for (let offset = 0; offset < dueSoon.length; offset += 25) {
-    await Promise.all(dueSoon.slice(offset, offset + 25).map((userId) => {
-      const debitAt = latestDebit.get(userId)!;
-      return notifyUser({
+    const batch = dueSoon.slice(offset, offset + 25);
+    const results = await Promise.allSettled(batch.map(async (workshop) => {
+      const userId = String(workshop.id);
+      const startedAt = String(workshop.debt_started_at);
+      const eventKey = `debt-due-soon:${userId}:${startedAt}`;
+      await notifyUser({
         userId,
         type: "debt_due_soon",
-        title: "اقتراب موعد السداد",
-        body: "اقترب موعد تسديد مستحقاتك",
-        eventKey: `debt-due-soon:${userId}:${debitAt}`,
+        title: "اقترب موعد تسديد الدين",
+        body: "تبقّى يوم واحد على انتهاء مهلة تسديد مستحقاتك.",
+        eventKey,
         data: { screen: "dashboard" },
       });
+
+      // notifyUser intentionally absorbs delivery errors; confirm the in-app
+      // notification was persisted before marking this debt cycle as reminded.
+      const { data: savedNotification, error: notificationCheckError } = await db
+        .from("user_notifications")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("event_key", eventKey)
+        .maybeSingle();
+      if (notificationCheckError) throw notificationCheckError;
+      if (!savedNotification?.id) {
+        throw new Error("Debt reminder notification was not persisted");
+      }
+
+      const { error: updateError } = await db.from("users")
+        .update({ debt_reminder_sent_at: new Date().toISOString() })
+        .eq("id", userId)
+        .is("debt_reminder_sent_at", null);
+      if (updateError) throw updateError;
     }));
+
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") reminders += 1;
+      else {
+        failures.push(String(batch[index].id));
+        console.error("[cron/debt-reminders] send failed", batch[index].id, result.reason);
+      }
+    });
   }
 
-  return NextResponse.json({ ok: true, reminders: dueSoon.length });
+  return NextResponse.json({
+    ok: failures.length === 0,
+    reminders,
+    failed: failures.length,
+  }, { status: failures.length ? 500 : 200 });
 }

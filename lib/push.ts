@@ -92,6 +92,12 @@ export async function notifyUser(input: NotificationInput): Promise<void> {
       },
       android: { priority: "high" as const, notification: { channelId: "euro_cars_notifications", sound: "default" } },
       apns: { payload: { aps: { sound: "default" } } },
+      // FCM's web-specific delivery options are ignored by native clients.
+      webpush: {
+        headers: { Urgency: "high" },
+        notification: { icon: "/icons/Icon-192.png" },
+        fcmOptions: { link: "/" },
+      },
     };
 
     // FCM multicast is limited to 500 tokens per request.

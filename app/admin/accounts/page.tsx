@@ -16,6 +16,7 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
   const [workshopAddress, setWorkshopAddress] = useState(a.license_verification_address || "");
   const [evidence, setEvidence] = useState(a.license_verification_evidence || "");
   const [verificationNotes, setVerificationNotes] = useState(a.license_verification_notes || "");
+  const [clockNow, setClockNow] = useState<number | null>(null);
   const isWorkshop = a.role === "workshop";
   const isMarketer = a.role === "marketer";
   const isIndependentCustomer = a.role === "customer";
@@ -27,6 +28,12 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
     setLimit(String(Number(a.debt_limit) || 0));
   }, [a.debt_limit]);
 
+  useEffect(() => {
+    setClockNow(Date.now());
+    const timer = setInterval(() => setClockNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   async function patch(body: Record<string, unknown>, okMsg: string) {
     setBusy(true);
     const r = await api(`/api/admin/accounts/${a.id}`, { method: "PATCH", body });
@@ -37,12 +44,26 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
   }
 
   const tier = (a.tier as Tier) || "Standard";
+  const debtBalance = Number(a.debt_balance) || 0;
+  const debtStartMs = a.debt_started_at ? new Date(a.debt_started_at).getTime() : NaN;
+  const elapsedDebtDays = clockNow !== null && Number.isFinite(debtStartMs) ? Math.max(0, Math.floor((clockNow - debtStartMs) / 86_400_000)) : null;
+  const debtCycleDay = elapsedDebtDays === null ? null : elapsedDebtDays + 1;
 
   return (
     <article className="card space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-white">{a.name}</h3>
+          {isWorkshop && debtBalance > 0 && (
+            <p className={`mt-1 text-xs font-semibold ${debtCycleDay !== null && debtCycleDay >= 30 ? "text-[#FF6961]" : "text-[#FF9F0A]"}`}>
+              {debtCycleDay === null
+                ? "تنبيه: الدين قائم لكن تاريخ بداية العداد غير مسجّل"
+                : debtCycleDay <= 30
+                  ? `عداد الدين: اليوم ${debtCycleDay} من 30 · متبقي ${30 - debtCycleDay} يوم`
+                  : `عداد الدين: اليوم ${debtCycleDay} · متجاوز مهلة 30 يوم`}
+            </p>
+          )}
+          {isWorkshop && debtBalance <= 0 && <p className="mt-1 text-xs text-white/45">لا يوجد عداد دين نشط</p>}
           <p className="text-sm text-white/65" dir="ltr" style={{ textAlign: "right" }}>{a.phone}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">

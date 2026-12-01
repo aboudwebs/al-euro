@@ -61,6 +61,7 @@ export type AccountInfo = {
   tier?: Tier | null;
   debt_limit?: number | null;
   debt_balance?: number | null;
+  debt_started_at?: string | null;
   referred_by_code?: string | null;
 };
 

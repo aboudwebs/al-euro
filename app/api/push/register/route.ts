@@ -16,9 +16,10 @@ export async function POST(req: Request) {
     if (!token || token.length > 4096) {
       return NextResponse.json({ error: "رمز الجهاز غير صالح" }, { status: 400 });
     }
-    // The apps may send their platform; the table only allows these two values (older app builds send nothing).
+    // Older native builds omit platform, so preserve the historical Android default.
+    // Web is additive; existing Android and iOS registrations retain their platform values.
     const platform = body?.platform === undefined ? "android" : body.platform;
-    if (platform !== "android" && platform !== "ios") {
+    if (platform !== "android" && platform !== "ios" && platform !== "web") {
       return NextResponse.json({ error: "منصة الجهاز غير صالحة" }, { status: 400 });
     }
     const db = getSupabaseAdmin();

@@ -89,7 +89,7 @@ export async function POST(req: Request) {
   }
 }
 
-export async function PATCH(req: Request) {
+export async function PUT(req: Request) {
   try {
     const auth = await requireUser();
     if (!auth.ok) return auth.response;
@@ -110,7 +110,7 @@ export async function PATCH(req: Request) {
     }
     return reply({ ok: true });
   } catch (error) {
-    console.error("[api/workshop/profile/photos] PATCH:", error);
+    console.error("[api/workshop/profile/photos] PUT:", error);
     return reply({ error: "تعذر تغيير الصورة الرئيسية" }, 500);
   }
 }
@@ -121,8 +121,7 @@ export async function DELETE(req: Request) {
     if (!auth.ok) return auth.response;
     if (auth.user.role !== "workshop") return reply({ error: "هذه الخدمة مخصصة لحسابات الورشات" }, 403);
 
-    const body = await readBody(req);
-    const photoId = body?.photoId;
+    const photoId = new URL(req.url).searchParams.get("photoId");
     if (!isUuid(photoId)) return reply({ error: "معرّف الصورة غير صالح" }, 400);
 
     const db = getSupabaseAdmin();

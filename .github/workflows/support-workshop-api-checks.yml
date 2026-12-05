@@ -1,8 +1,9 @@
-name: Support and workshop API checks
+name: Support and workshop API checks (tests and types)
 
 on:
   push:
     branches: ["feature/workshop-profile-api"]
+  workflow_dispatch:
 
 permissions:
   contents: read

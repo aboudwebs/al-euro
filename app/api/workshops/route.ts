@@ -37,6 +37,7 @@ export async function GET() {
       db.from("workshop_photos")
         .select("id,workshop_id,storage_path,display_order,is_primary,created_at")
         .in("workshop_id", ids)
+        .order("is_primary", { ascending: false })
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: true }),
     ]);

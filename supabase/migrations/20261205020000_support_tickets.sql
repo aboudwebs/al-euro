@@ -19,5 +19,8 @@ create index if not exists support_tickets_status_created_idx
 
 alter table public.support_tickets enable row level security;
 
+revoke all on public.support_tickets from anon, authenticated;
+grant all on public.support_tickets to service_role;
+
 comment on table public.support_tickets is
   'Customer support requests. Access is mediated by authenticated API routes using the service role.';

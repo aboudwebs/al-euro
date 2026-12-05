@@ -18,7 +18,9 @@ create table if not exists public.workshop_profiles (
   constraint workshop_profiles_hours_length check (working_hours is null or char_length(working_hours) <= 300),
   constraint workshop_profiles_coordinates_pair check (
     (latitude is null and longitude is null)
-    or (latitude between -90 and 90 and longitude between -180 and 180)
+    or (latitude is not null and longitude is not null
+        and latitude between -90 and 90
+        and longitude between -180 and 180)
   )
 );
 
@@ -157,6 +159,16 @@ security definer
 set search_path = public
 as $$
 begin
+  perform 1
+    from public.users
+   where id = p_workshop_id
+     and role = 'workshop'
+   for update;
+
+  if not found then
+    raise exception 'حساب الورشة غير موجود';
+  end if;
+
   update public.workshop_photos
      set is_primary = false
    where workshop_id = p_workshop_id

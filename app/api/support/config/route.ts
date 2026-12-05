@@ -7,5 +7,5 @@ export async function GET() {
   return reply({
     whatsappPhone: phone.length >= 8 ? phone : null,
     message: "أريد التواصل مع دعم اليورو",
-  }, 200, { "Cache-Control": "no-store" });
+  });
 }

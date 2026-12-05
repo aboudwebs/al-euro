@@ -16,7 +16,7 @@ export async function GET() {
     const [userResult, profileResult, photosResult] = await Promise.all([
       db.from("users").select("id,name,phone,city,specs").eq("id", auth.user.id).eq("role", "workshop").maybeSingle(),
       db.from("workshop_profiles").select("description,whatsapp_phone,area,address,working_hours,latitude,longitude,updated_at").eq("workshop_id", auth.user.id).maybeSingle(),
-      db.from("workshop_photos").select("id,storage_path,display_order,is_primary,created_at").eq("workshop_id", auth.user.id).order("display_order", { ascending: true }).order("created_at", { ascending: true }),
+      db.from("workshop_photos").select("id,storage_path,display_order,is_primary,created_at").eq("workshop_id", auth.user.id).order("is_primary", { ascending: false }).order("display_order", { ascending: true }).order("created_at", { ascending: true }),
     ]);
 
     const error = userResult.error || profileResult.error || photosResult.error;

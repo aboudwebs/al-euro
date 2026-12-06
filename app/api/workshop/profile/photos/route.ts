@@ -141,6 +141,7 @@ export async function DELETE(req: Request) {
       .eq("workshop_id", auth.user.id);
     if (deleteError) return dbError("workshop photo delete", deleteError);
 
+    let primaryPhotoId: string | null = null;
     if (photo.is_primary) {
       const { data: nextPhoto, error: nextError } = await db
         .from("workshop_photos")
@@ -157,12 +158,16 @@ export async function DELETE(req: Request) {
           p_workshop_id: auth.user.id,
           p_photo_id: nextPhoto.id,
         });
-        if (primaryError) console.error("[api/workshop/profile/photos] next primary:", primaryError);
+        if (primaryError) {
+          console.error("[api/workshop/profile/photos] next primary:", primaryError);
+        } else {
+          primaryPhotoId = nextPhoto.id;
+        }
       }
     }
 
     await removeImage(BUCKET, photo.storage_path);
-    return reply({ ok: true });
+    return reply({ ok: true, primaryPhotoId });
   } catch (error) {
     console.error("[api/workshop/profile/photos] DELETE:", error);
     return reply({ error: "تعذر حذف صورة الورشة" }, 500);

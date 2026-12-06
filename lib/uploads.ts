@@ -16,9 +16,9 @@ export function sniffImage(bytes: Uint8Array): ImageKind | null {
 export type UploadResult = { ok: true; path: string } | { ok: false; status: number; error: string };
 
 /**
- * Validates an uploaded file field and stores it in a PRIVATE bucket as `<userId>/<uuid>.<ext>`.
- * Returns the storage path (that is what gets saved in the *_url columns; admins read it through signed URLs).
- * The bucket is created on first use with the service-role key (private unless `opts.public` is set, used for the parts catalogue photos).
+ * Validates the actual image bytes and stores the file as `<userId>/<uuid>.<ext>`.
+ * Buckets are private by default; public galleries must explicitly pass `opts.public`.
+ * Returns the storage path so each caller can persist it using its own data model.
  */
 export async function storeImage(bucket: string, userId: string, file: unknown, opts: { public?: boolean } = {}): Promise<UploadResult> {
   if (!file || typeof file !== "object" || !("arrayBuffer" in file)) {

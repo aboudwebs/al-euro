@@ -16,9 +16,9 @@ export function sniffImage(bytes: Uint8Array): ImageKind | null {
 export type UploadResult = { ok: true; path: string } | { ok: false; status: number; error: string };
 
 /**
- * Validates an uploaded file field and stores it in a PRIVATE bucket as `<userId>/<uuid>.<ext>`.
- * Returns the storage path (that is what gets saved in the *_url columns; admins read it through signed URLs).
- * The bucket is created on first use with the service-role key (private unless `opts.public` is set, used for the parts catalogue photos).
+ * Validates the actual image bytes and stores the file as `<userId>/<uuid>.<ext>`.
+ * Buckets are private by default; public galleries must explicitly pass `opts.public`.
+ * Returns the storage path so each caller can persist it using its own data model.
  */
 export async function storeImage(bucket: string, userId: string, file: unknown, opts: { public?: boolean } = {}): Promise<UploadResult> {
   if (!file || typeof file !== "object" || !("arrayBuffer" in file)) {
@@ -32,18 +32,46 @@ export async function storeImage(bucket: string, userId: string, file: unknown, 
   if (!kind) return { ok: false, status: 415, error: "صيغة الصورة غير مدعومة (JPG أو PNG أو WebP)" };
 
   const db = getSupabaseAdmin();
-  const path = `${userId}/${crypto.randomUUID()}.${kind.ext}`;
-  const upload = () => db.storage.from(bucket).upload(path, bytes, { contentType: kind.type });
-
-  let { error } = await upload();
-  if (error && /bucket not found/i.test(error.message)) {
-    const created = await db.storage.createBucket(bucket, { public: opts.public === true, fileSizeLimit: MAX_IMAGE_BYTES });
-    if (created.error && !/already exists/i.test(created.error.message)) {
-      console.error(`[uploads] createBucket(${bucket}):`, created.error);
+  if (opts.public === true) {
+    const { data: bucketInfo, error: bucketLookupError } = await db.storage.getBucket(bucket);
+    if (bucketLookupError && /bucket not found|not found/i.test(bucketLookupError.message)) {
+      const created = await db.storage.createBucket(bucket, {
+        public: true,
+        fileSizeLimit: MAX_IMAGE_BYTES,
+        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+      });
+      if (created.error && !/already exists/i.test(created.error.message)) {
+        console.error(`[uploads] createBucket(${bucket}):`, created.error);
+        return { ok: false, status: 500, error: "تعذر تجهيز مساحة تخزين الصور على الخادم" };
+      }
+      if (created.error) {
+        const { data: existing, error: existingError } = await db.storage.getBucket(bucket);
+        if (existingError || !existing) {
+          console.error(`[uploads] getBucket(${bucket}):`, existingError);
+          return { ok: false, status: 500, error: "تعذر تجهيز مساحة تخزين الصور على الخادم" };
+        }
+        if (!existing.public) {
+          const updated = await db.storage.updateBucket(bucket, { public: true, fileSizeLimit: MAX_IMAGE_BYTES, allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"] });
+          if (updated.error) {
+            console.error(`[uploads] updateBucket(${bucket}):`, updated.error);
+            return { ok: false, status: 500, error: "تعذر تجهيز مساحة تخزين الصور على الخادم" };
+          }
+        }
+      }
+    } else if (bucketLookupError || !bucketInfo) {
+      console.error(`[uploads] getBucket(${bucket}):`, bucketLookupError);
       return { ok: false, status: 500, error: "تعذر تجهيز مساحة تخزين الصور على الخادم" };
+    } else if (!bucketInfo.public) {
+      const updated = await db.storage.updateBucket(bucket, { public: true, fileSizeLimit: MAX_IMAGE_BYTES, allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"] });
+      if (updated.error) {
+        console.error(`[uploads] updateBucket(${bucket}):`, updated.error);
+        return { ok: false, status: 500, error: "تعذر تجهيز مساحة تخزين الصور على الخادم" };
+      }
     }
-    ({ error } = await upload());
   }
+
+  const path = `${userId}/${crypto.randomUUID()}.${kind.ext}`;
+  const { error } = await db.storage.from(bucket).upload(path, bytes, { contentType: kind.type });
   if (error) {
     console.error(`[uploads] upload(${bucket}):`, error);
     return { ok: false, status: 500, error: "تعذر رفع الصورة، حاول مجدداً" };

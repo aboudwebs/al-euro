@@ -50,8 +50,12 @@ export async function POST(req: Request) {
       .single();
 
     if (insertError || !photo) {
-      await removeImage(BUCKET, uploadedPath);
+      const storageCleaned = await removeImage(BUCKET, uploadedPath);
       uploadedPath = null;
+      if (!storageCleaned) {
+        console.error("[api/workshop/profile/photos] orphaned upload after failed DB insert:", stored.path);
+        return reply({ error: "تعذر حفظ الصورة وتنظيف الملف المؤقت؛ أُبلغ الدعم الفني" }, 500);
+      }
       if (insertError?.message.includes("ثماني") || insertError?.message.includes("eight")) {
         return reply({ error: "وصلت الورشة إلى الحد الأقصى: 8 صور" }, 409);
       }
@@ -76,8 +80,12 @@ export async function POST(req: Request) {
           uploadedPath = null;
           return reply({ error: "تعذر تثبيت الصورة الرئيسية؛ الصورة محفوظة وتحتاج مراجعة الدعم" }, 500);
         }
-        await removeImage(BUCKET, uploadedPath);
+        const storageCleaned = await removeImage(BUCKET, uploadedPath);
         uploadedPath = null;
+        if (!storageCleaned) {
+          console.error("[api/workshop/profile/photos] orphaned upload after primary rollback:", stored.path);
+          return reply({ error: "تعذر تعيين الصورة الرئيسية وتنظيف الملف المؤقت؛ أُبلغ الدعم الفني" }, 500);
+        }
         return reply({ error: "تعذر تعيين الصورة الرئيسية، حاول رفع الصورة مجدداً" }, 500);
       }
       photo.is_primary = true;
@@ -149,7 +157,15 @@ export async function DELETE(req: Request) {
     const result = Array.isArray(data) ? data[0] : data;
     if (!result?.deleted_storage_path) return reply({ error: "تعذر تأكيد حذف الصورة" }, 500);
 
-    await removeImage(BUCKET, result.deleted_storage_path);
+    const storageCleaned = await removeImage(BUCKET, result.deleted_storage_path);
+    if (!storageCleaned) {
+      console.error("[api/workshop/profile/photos] database row deleted but storage cleanup is pending:", result.deleted_storage_path);
+      return reply({
+        ok: true,
+        primaryPhotoId: result.primary_photo_id ?? null,
+        storageCleanupPending: true,
+      });
+    }
     return reply({ ok: true, primaryPhotoId: result.primary_photo_id ?? null });
   } catch (error) {
     console.error("[api/workshop/profile/photos] DELETE:", error);

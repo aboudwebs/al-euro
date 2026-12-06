@@ -82,15 +82,36 @@ export async function PUT(req: Request) {
     const whatsapp = whatsappRaw.value ? cleanPhone(whatsappRaw.value) : null;
     if (whatsappRaw.value && !whatsapp) return reply({ error: "رقم واتساب غير صالح" }, 400);
 
-    const latitude = body.latitude == null ? null : Number(body.latitude);
-    const longitude = body.longitude == null ? null : Number(body.longitude);
-    if ((latitude == null) !== (longitude == null) ||
-        (latitude != null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
-        (longitude != null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
-      return reply({ error: "إحداثيات موقع الورشة غير صالحة" }, 400);
+    const hasLatitude = Object.prototype.hasOwnProperty.call(body, "latitude");
+    const hasLongitude = Object.prototype.hasOwnProperty.call(body, "longitude");
+    if (hasLatitude !== hasLongitude) {
+      return reply({ error: "يجب إرسال إحداثيي الموقع معاً" }, 400);
     }
 
     const db = getSupabaseAdmin();
+    let latitude: number | null;
+    let longitude: number | null;
+
+    if (!hasLatitude) {
+      // Older app versions do not send coordinates; preserve any location already saved.
+      const { data: existingProfile, error: coordinatesError } = await db
+        .from("workshop_profiles")
+        .select("latitude,longitude")
+        .eq("workshop_id", auth.user.id)
+        .maybeSingle();
+      if (coordinatesError) return dbError("workshop profile coordinates GET", coordinatesError);
+      latitude = existingProfile?.latitude ?? null;
+      longitude = existingProfile?.longitude ?? null;
+    } else {
+      latitude = body.latitude == null ? null : Number(body.latitude);
+      longitude = body.longitude == null ? null : Number(body.longitude);
+      if ((latitude == null) !== (longitude == null) ||
+          (latitude != null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+          (longitude != null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
+        return reply({ error: "إحداثيات موقع الورشة غير صالحة" }, 400);
+      }
+    }
+
     const { error } = await db.rpc("save_workshop_profile", {
       p_workshop_id: auth.user.id,
       p_name: name.value,

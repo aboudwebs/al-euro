@@ -51,6 +51,13 @@ begin
        where id = v_next_id
          and workshop_id = p_workshop_id;
     end if;
+  else
+    -- Preserve the current primary ID in the response when deleting a secondary photo.
+    select id into v_next_id
+      from public.workshop_photos
+     where workshop_id = p_workshop_id
+       and is_primary = true
+     limit 1;
   end if;
 
   return query select v_photo.storage_path, v_next_id;

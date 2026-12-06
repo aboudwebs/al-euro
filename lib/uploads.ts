@@ -79,7 +79,17 @@ export async function storeImage(bucket: string, userId: string, file: unknown, 
   return { ok: true, path };
 }
 
-export async function removeImage(bucket: string, path: string | null) {
-  if (!path) return;
-  await getSupabaseAdmin().storage.from(bucket).remove([path]).catch(() => undefined);
+export async function removeImage(bucket: string, path: string | null): Promise<boolean> {
+  if (!path) return true;
+  try {
+    const { error } = await getSupabaseAdmin().storage.from(bucket).remove([path]);
+    if (error) {
+      console.error(`[uploads] remove(${bucket}, ${path}):`, error);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error(`[uploads] remove(${bucket}, ${path}) threw:`, error);
+    return false;
+  }
 }

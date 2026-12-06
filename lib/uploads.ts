@@ -72,6 +72,10 @@ export async function storeImage(bucket: string, userId: string, file: unknown, 
 
   const path = `${userId}/${crypto.randomUUID()}.${kind.ext}`;
   const { error } = await db.storage.from(bucket).upload(path, bytes, { contentType: kind.type });
+  if (error) {
+    console.error(`[uploads] upload(${bucket}):`, error);
+    return { ok: false, status: 500, error: "تعذر رفع الصورة، حاول مجدداً" };
+  }
   return { ok: true, path };
 }
 

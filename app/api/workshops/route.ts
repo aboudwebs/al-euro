@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-
 const NO_STORE = { "Cache-Control": "no-store" };
+const PHOTO_BUCKET = "workshop-photos";
 
 /**
  * Public workshop directory.
- * Only admin-activated workshop accounts are visible; private account fields are never selected.
+ * Only active workshop accounts are visible; private account fields are never selected.
  */
 export async function GET() {
   try {
@@ -20,32 +20,76 @@ export async function GET() {
       .order("name", { ascending: true });
 
     if (error) {
-      console.error("[api/workshops] select:", error);
-      return NextResponse.json(
-        { error: "تعذر تحميل دليل الورشات" },
-        { status: 500, headers: NO_STORE },
-      );
+      console.error("[api/workshops] users select:", error);
+      return NextResponse.json({ error: "تعذر تحميل دليل الورشات" }, { status: 500, headers: NO_STORE });
     }
 
-    const workshops = (data ?? []).map((row) => {
+    const rows = data ?? [];
+    const ids = rows.map((row) => String(row.id));
+    if (ids.length === 0) {
+      return NextResponse.json({ workshops: [] }, { headers: NO_STORE });
+    }
+
+    const [profilesResult, photosResult] = await Promise.all([
+      db.from("workshop_profiles")
+        .select("workshop_id,description,whatsapp_phone,area,address,working_hours,latitude,longitude")
+        .in("workshop_id", ids),
+      db.from("workshop_photos")
+        .select("id,workshop_id,storage_path,display_order,is_primary,created_at")
+        .in("workshop_id", ids)
+        .order("is_primary", { ascending: false })
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+    ]);
+
+    if (profilesResult.error || photosResult.error) {
+      console.error("[api/workshops] profile/gallery select:", profilesResult.error || photosResult.error);
+      return NextResponse.json({ error: "تعذر تحميل تفاصيل الورشات" }, { status: 500, headers: NO_STORE });
+    }
+
+    const profiles = new Map((profilesResult.data ?? []).map((profile) => [String(profile.workshop_id), profile]));
+    const photosByWorkshop = new Map<string, Array<Record<string, unknown>>>();
+    for (const photo of photosResult.data ?? []) {
+      const workshopId = String(photo.workshop_id);
+      const list = photosByWorkshop.get(workshopId) ?? [];
+      list.push({
+        id: photo.id,
+        url: db.storage.from(PHOTO_BUCKET).getPublicUrl(photo.storage_path).data.publicUrl,
+        displayOrder: photo.display_order,
+        isPrimary: photo.is_primary,
+      });
+      photosByWorkshop.set(workshopId, list);
+    }
+
+    const workshops = rows.map((row) => {
+      const id = String(row.id);
+      const profile = profiles.get(id);
       const phone = typeof row.phone === "string" ? row.phone.trim() : "";
+      const specs = Array.isArray(row.specs)
+        ? row.specs.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+        : [];
       return {
-        id: String(row.id),
+        id,
         name: typeof row.name === "string" ? row.name.trim() : "",
         city: typeof row.city === "string" ? row.city.trim() : "",
-        specs: Array.isArray(row.specs)
-          ? row.specs.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
-          : [],
+        specs,
         phone,
+        whatsappPhone: typeof profile?.whatsapp_phone === "string" && profile.whatsapp_phone.trim()
+          ? profile.whatsapp_phone.trim()
+          : phone,
+        description: profile?.description ?? "",
+        area: profile?.area ?? "",
+        address: profile?.address ?? "",
+        workingHours: profile?.working_hours ?? "",
+        latitude: profile?.latitude ?? null,
+        longitude: profile?.longitude ?? null,
+        photos: photosByWorkshop.get(id) ?? [],
       };
     }).filter((row) => row.name && row.phone);
 
     return NextResponse.json({ workshops }, { headers: NO_STORE });
   } catch (err) {
     console.error("[api/workshops] GET:", err);
-    return NextResponse.json(
-      { error: "تعذر تحميل دليل الورشات" },
-      { status: 500, headers: NO_STORE },
-    );
+    return NextResponse.json({ error: "تعذر تحميل دليل الورشات" }, { status: 500, headers: NO_STORE });
   }
 }

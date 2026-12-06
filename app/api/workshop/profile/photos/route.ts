@@ -66,9 +66,21 @@ export async function POST(req: Request) {
       });
       if (primaryError) {
         console.error("[api/workshop/profile/photos] set first primary:", primaryError);
-      } else {
-        photo.is_primary = true;
+        const { error: rollbackError } = await db
+          .from("workshop_photos")
+          .delete()
+          .eq("id", photo.id)
+          .eq("workshop_id", auth.user.id);
+        if (rollbackError) {
+          console.error("[api/workshop/profile/photos] first primary rollback:", rollbackError);
+          uploadedPath = null;
+          return reply({ error: "تعذر تثبيت الصورة الرئيسية؛ الصورة محفوظة وتحتاج مراجعة الدعم" }, 500);
+        }
+        await removeImage(BUCKET, uploadedPath);
+        uploadedPath = null;
+        return reply({ error: "تعذر تعيين الصورة الرئيسية، حاول رفع الصورة مجدداً" }, 500);
       }
+      photo.is_primary = true;
     }
 
     uploadedPath = null;
@@ -125,49 +137,20 @@ export async function DELETE(req: Request) {
     if (!isUuid(photoId)) return reply({ error: "معرّف الصورة غير صالح" }, 400);
 
     const db = getSupabaseAdmin();
-    const { data: photo, error: lookupError } = await db
-      .from("workshop_photos")
-      .select("id,storage_path,is_primary")
-      .eq("id", photoId)
-      .eq("workshop_id", auth.user.id)
-      .maybeSingle();
-    if (lookupError) return dbError("workshop photo lookup", lookupError);
-    if (!photo) return reply({ error: "الصورة غير موجودة" }, 404);
-
-    const { error: deleteError } = await db
-      .from("workshop_photos")
-      .delete()
-      .eq("id", photoId)
-      .eq("workshop_id", auth.user.id);
-    if (deleteError) return dbError("workshop photo delete", deleteError);
-
-    let primaryPhotoId: string | null = null;
-    if (photo.is_primary) {
-      const { data: nextPhoto, error: nextError } = await db
-        .from("workshop_photos")
-        .select("id")
-        .eq("workshop_id", auth.user.id)
-        .order("display_order", { ascending: true })
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (nextError) {
-        console.error("[api/workshop/profile/photos] next primary lookup:", nextError);
-      } else if (nextPhoto) {
-        const { error: primaryError } = await db.rpc("set_workshop_primary_photo", {
-          p_workshop_id: auth.user.id,
-          p_photo_id: nextPhoto.id,
-        });
-        if (primaryError) {
-          console.error("[api/workshop/profile/photos] next primary:", primaryError);
-        } else {
-          primaryPhotoId = nextPhoto.id;
-        }
-      }
+    const { data, error } = await db.rpc("delete_workshop_photo", {
+      p_workshop_id: auth.user.id,
+      p_photo_id: photoId,
+    });
+    if (error) {
+      if (error.message.includes("غير موجودة")) return reply({ error: error.message }, 404);
+      return dbError("delete workshop photo", error);
     }
 
-    await removeImage(BUCKET, photo.storage_path);
-    return reply({ ok: true, primaryPhotoId });
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result?.deleted_storage_path) return reply({ error: "تعذر تأكيد حذف الصورة" }, 500);
+
+    await removeImage(BUCKET, result.deleted_storage_path);
+    return reply({ ok: true, primaryPhotoId: result.primary_photo_id ?? null });
   } catch (error) {
     console.error("[api/workshop/profile/photos] DELETE:", error);
     return reply({ error: "تعذر حذف صورة الورشة" }, 500);

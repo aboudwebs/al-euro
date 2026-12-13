@@ -4,12 +4,12 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import crypto from "crypto";
 import { parsePart } from "@/lib/admin-parts";
 export const dynamic="force-dynamic";
-const FIELDS="id,name,brand,model,years,oem_number,alt_grade,price,stock,branch,image_url,is_active,created_at,category";
+const FIELDS="id,name,brand,name_en,brand_en,model,years,oem_number,alt_grade,price,stock,branch,image_url,is_active,created_at,category";
 export async function GET(req:Request){
  const guard=await requireStaffAccess("parts");if(!guard.ok)return guard.response;
  const url=new URL(req.url),q=cleanSearch(url.searchParams.get("q")),branch=url.searchParams.get("branch"),active=url.searchParams.get("active");
  const run=(fields:string)=>{let query=getSupabaseAdmin().from("parts").select(fields);if(q)query=query.or(`name.ilike.*${q}*,brand.ilike.*${q}*,oem_number.ilike.*${q}*,model.ilike.*${q}*`);if(branch)query=query.eq("branch",branch);if(active==="1")query=query.eq("is_active",true);if(active==="0")query=query.eq("is_active",false);if(url.searchParams.get("low")==="1")query=query.lte("stock",5);return query.order("name",{ascending:true}).limit(clampLimit(url.searchParams.get("limit"),500,1000));};
- let {data,error}=await run(FIELDS);if(error?.code==="42703")({data,error}=await run(FIELDS.replace(",category","")));
+ let {data,error}=await run(FIELDS);if(error?.code==="42703")({data,error}=await run(FIELDS.replace(",category","")));if(error?.code==="42703")({data,error}=await run(FIELDS.replace(",name_en,brand_en","").replace(",category","")));
  if(error)return dbFail("parts list",error,"تعذر تحميل القطع");
  const {data:all}=await getSupabaseAdmin().from("parts").select("branch").limit(5000);
  const branches=Array.from(new Set((all??[]).map(p=>(p.branch??"").trim()).filter(Boolean))).sort();

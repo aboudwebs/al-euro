@@ -53,7 +53,18 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
     <article className="card space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-semibold text-white">{a.name}</h3>
+          <div className="flex items-center gap-3">
+            {isWorkshop && (
+              <div
+                className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/15 bg-white/10"
+                style={a.avatar_url ? { backgroundImage: `url("${a.avatar_url}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+                aria-label={a.avatar_url ? "صورة الورشة" : "لا توجد صورة رمزية"}
+              >
+                {!a.avatar_url && <div className="flex h-full w-full items-center justify-center text-lg font-bold text-white/55">{a.name.trim().charAt(0) || "و"}</div>}
+              </div>
+            )}
+            <h3 className="font-semibold text-white">{a.name}</h3>
+          </div>
           {isWorkshop && debtBalance > 0 && (
             <p className={`mt-1 text-xs font-semibold ${debtCycleDay !== null && debtCycleDay >= 30 ? "text-[#FF6961]" : "text-[#FF9F0A]"}`}>
               {debtCycleDay === null

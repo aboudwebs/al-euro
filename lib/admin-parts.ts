@@ -10,6 +10,7 @@ export function parsePart(body: Record<string, unknown>, partial: boolean): { ok
   const str = (key: keyof PartInput, label: string, max: number, required: boolean): string | null => {
     if (!(key in body)) return required && !partial ? `${label} مطلوب` : null;
     const raw = body[key];
+    if (raw === null && !required) { (v as Record<string, unknown>)[key] = null; return null; }
     if (typeof raw !== "string") return `${label} غير صالح`;
     const t = raw.trim().slice(0, max);
     if (required && !t) return `${label} مطلوب`;

@@ -15,7 +15,7 @@ export async function GET() {
     const db = getSupabaseAdmin();
     const [userResult, profileResult, photosResult] = await Promise.all([
       db.from("users").select("id,name,phone,city,specs").eq("id", auth.user.id).eq("role", "workshop").maybeSingle(),
-      db.from("workshop_profiles").select("description,whatsapp_phone,area,address,working_hours,latitude,longitude,updated_at").eq("workshop_id", auth.user.id).maybeSingle(),
+      db.from("workshop_profiles").select("description,whatsapp_phone,area,address,working_hours,latitude,longitude,avatar_path,updated_at").eq("workshop_id", auth.user.id).maybeSingle(),
       db.from("workshop_photos").select("id,storage_path,display_order,is_primary,created_at").eq("workshop_id", auth.user.id).order("is_primary", { ascending: false }).order("display_order", { ascending: true }).order("created_at", { ascending: true }),
     ]);
 
@@ -40,6 +40,9 @@ export async function GET() {
         area: profileResult.data?.area ?? "",
         address: profileResult.data?.address ?? "",
         working_hours: profileResult.data?.working_hours ?? "",
+        avatar_url: profileResult.data?.avatar_path
+          ? db.storage.from("workshop-photos").getPublicUrl(profileResult.data.avatar_path).data.publicUrl
+          : null,
         latitude: profileResult.data?.latitude ?? null,
         longitude: profileResult.data?.longitude ?? null,
         photos,

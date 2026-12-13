@@ -9,11 +9,12 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET() {
   try {
     const db = getSupabaseAdmin();
-    const FIELDS = "id, name, brand, model, years, oem_number, alt_grade, price, stock, branch, image_url";
+    const FIELDS = "id, name, brand, name_en, brand_en, model, years, oem_number, alt_grade, price, stock, branch, image_url";
     const list = (fields: string) => db.from("parts").select(fields).eq("is_active", true).order("name", { ascending: true });
     // `category` comes from supabase/updates_2026_10.sql; without it the catalogue still loads (no sections).
     let { data, error } = await list(`${FIELDS}, category`);
     if (error?.code === "42703") ({ data, error } = await list(FIELDS));
+    if (error?.code === "42703") ({ data, error } = await list(FIELDS.replace(", name_en, brand_en", "")));
 
     if (error) {
       console.error("[api/parts] select:", error);
@@ -25,6 +26,8 @@ export async function GET() {
       id: String(p.id),
       name: p.name,
       brand: p.brand,
+      name_en: typeof p.name_en === "string" ? p.name_en : null,
+      brand_en: typeof p.brand_en === "string" ? p.brand_en : null,
       pn: p.oem_number,
       price: Number(p.price),
       stock: Number(p.stock),

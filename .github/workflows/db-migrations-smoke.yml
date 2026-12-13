@@ -59,6 +59,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261205020000_support_tickets.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206010000_atomic_workshop_photo_delete.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213010000_workshop_avatar.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261214010000_workshop_directory_visibility.sql
       - name: Verify schema, access controls, and constraints
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -85,6 +86,27 @@ jobs:
               SELECT 1 FROM information_schema.columns
               WHERE table_schema = 'public' AND table_name = 'workshop_profiles' AND column_name = 'avatar_path'
             ) THEN RAISE EXCEPTION 'workshop avatar column is missing'; END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'workshop_profiles' AND column_name = 'is_listed'
+            ) THEN RAISE EXCEPTION 'workshop directory visibility column is missing'; END IF;
+
+            IF (SELECT is_listed FROM public.workshop_profiles
+                WHERE workshop_id = '11111111-1111-4111-8111-111111111111') IS DISTINCT FROM true
+            THEN RAISE EXCEPTION 'workshop listing must default to visible'; END IF;
+
+            UPDATE public.workshop_profiles SET is_listed = false
+             WHERE workshop_id = '11111111-1111-4111-8111-111111111111';
+            IF (SELECT is_listed FROM public.workshop_profiles
+                WHERE workshop_id = '11111111-1111-4111-8111-111111111111') IS DISTINCT FROM false
+            THEN RAISE EXCEPTION 'workshop listing could not be hidden'; END IF;
+
+            UPDATE public.workshop_profiles SET is_listed = true
+             WHERE workshop_id = '11111111-1111-4111-8111-111111111111';
+            IF (SELECT is_listed FROM public.workshop_profiles
+                WHERE workshop_id = '11111111-1111-4111-8111-111111111111') IS DISTINCT FROM true
+            THEN RAISE EXCEPTION 'workshop listing could not be reactivated'; END IF;
 
             IF NOT EXISTS (
               SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

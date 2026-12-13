@@ -63,6 +63,7 @@ export type AccountInfo = {
   debt_balance?: number | null;
   debt_started_at?: string | null;
   referred_by_code?: string | null;
+  avatar_url?: string | null;
 };
 
 export type AdminAccount = AccountInfo & {

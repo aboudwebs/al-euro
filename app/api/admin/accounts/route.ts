@@ -25,6 +25,19 @@ export async function GET(req: Request) {
   const { data, error } = await query.order("is_active", { ascending: true }).order("created_at", { ascending: false }).limit(clampLimit(url.searchParams.get("limit")));
   if (error) return dbFail("accounts list", error, "تعذر تحميل الحسابات");
 
+  const workshopIds = (data ?? []).filter((u) => u.role === "workshop").map((u) => u.id);
+  const avatarUrls: Record<string, string> = {};
+  if (workshopIds.length) {
+    const { data: profiles, error: profilesError } = await db.from("workshop_profiles")
+      .select("workshop_id,avatar_path").in("workshop_id", workshopIds);
+    if (profilesError) return dbFail("workshop account avatars", profilesError, "تعذر تحميل صور الورشات");
+    for (const profile of profiles ?? []) {
+      if (profile.avatar_path) {
+        avatarUrls[profile.workshop_id] = db.storage.from("workshop-photos").getPublicUrl(profile.avatar_path).data.publicUrl;
+      }
+    }
+  }
+
   const codes = Array.from(new Set((data ?? []).map((u) => u.referred_by_code).filter(Boolean)));
   const marketers: Record<string, string> = {};
   if (codes.length) {
@@ -69,7 +82,7 @@ export async function GET(req: Request) {
     const activeSeason = seasonStart > 0 && Date.now() < seasonStart + 90 * 24 * 60 * 60 * 1000;
     const tier = u.role !== "workshop" ? u.tier : !activeSeason ? "Standard" : spend >= 50000 ? "Elite" : spend >= 30000 ? "Platinum" : spend >= 20000 ? "Gold" : spend >= 15000 ? "Silver" : spend >= 10000 ? "Bronze" : "Standard";
     const commissions = commissionTotals[u.id] ?? { available: 0, held: 0, requested: 0, paid: 0 };
-    return { ...u, debt_started_at: u.role === "workshop" ? u.debt_started_at : null, tier, marketer_commissions: u.role === "marketer" ? {
+    return { ...u, avatar_url: u.role === "workshop" ? avatarUrls[u.id] ?? null : null, debt_started_at: u.role === "workshop" ? u.debt_started_at : null, tier, marketer_commissions: u.role === "marketer" ? {
       available: Math.round(commissions.available * 100) / 100,
       held: Math.round(commissions.held * 100) / 100,
       requested: Math.round(commissions.requested * 100) / 100,

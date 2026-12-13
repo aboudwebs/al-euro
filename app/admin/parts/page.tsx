@@ -71,14 +71,20 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
     <Modal open={!!part} onClose={onClose} wide title={part === "new" ? "قطعة جديدة" : "تعديل القطعة"}
       footer={<><button type="button" className="btn2" onClick={onClose} disabled={busy}>إلغاء</button><button type="submit" form="part-form" className="btn" disabled={busy || uploading}><Save size={15} />{busy ? "جارٍ الحفظ..." : "حفظ"}</button></>}>
       <form id="part-form" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة بالإنجليزية (اختياري)\n          <input className="inp" dir="auto" maxLength={120} value={f.name_en} onChange={(e) => set("name_en", e.target.value)} placeholder="Oil Filter" />\n        </label>\n        <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة *
+        <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة بالإنجليزية (اختياري)
+          <input className="inp" dir="auto" maxLength={120} value={f.name_en} onChange={(e) => set("name_en", e.target.value)} placeholder="Oil Filter" />
+        </label>
+        <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة *
           <input className="inp" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </label>
         <label className="space-y-1 text-xs text-white/65">الماركة *
           <input className="inp" required list="brand-list" maxLength={60} value={f.brand} onChange={(e) => set("brand", e.target.value)} />
           <datalist id="brand-list">{brandList.map((b) => <option key={b} value={b} />)}</datalist>
         </label>
-        <label className="space-y-1 text-xs text-white/65">الماركة بالإنجليزية (اختياري)\n          <input className="inp" dir="ltr" maxLength={60} value={f.brand_en} onChange={(e) => set("brand_en", e.target.value)} placeholder="BMW" />\n        </label>\n        <label className="space-y-1 text-xs text-white/65">رقم القطعة (OEM) *
+        <label className="space-y-1 text-xs text-white/65">الماركة بالإنجليزية (اختياري)
+          <input className="inp" dir="ltr" maxLength={60} value={f.brand_en} onChange={(e) => set("brand_en", e.target.value)} placeholder="BMW" />
+        </label>
+        <label className="space-y-1 text-xs text-white/65">رقم القطعة (OEM) *
           <input className="inp" required dir="ltr" maxLength={64} value={f.oem_number} onChange={(e) => set("oem_number", e.target.value)} />
         </label>
         <label className="space-y-1 text-xs text-white/65">الموديل

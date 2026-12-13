@@ -88,7 +88,7 @@ export async function GET() {
         longitude: profile?.longitude ?? null,
         photos: photosByWorkshop.get(id) ?? [],
       };
-    }).filter((row) => row.name && row.phone);
+    }).filter((row) => row.name && row.phone && profiles.get(row.id)?.is_listed !== false);
 
     return NextResponse.json({ workshops }, { headers: NO_STORE });
   } catch (err) {

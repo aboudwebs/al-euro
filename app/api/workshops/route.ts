@@ -32,7 +32,7 @@ export async function GET() {
 
     const [profilesResult, photosResult] = await Promise.all([
       db.from("workshop_profiles")
-        .select("workshop_id,description,whatsapp_phone,area,address,working_hours,latitude,longitude")
+        .select("workshop_id,description,whatsapp_phone,area,address,working_hours,latitude,longitude,avatar_path")
         .in("workshop_id", ids),
       db.from("workshop_photos")
         .select("id,workshop_id,storage_path,display_order,is_primary,created_at")
@@ -77,6 +77,9 @@ export async function GET() {
         whatsappPhone: typeof profile?.whatsapp_phone === "string" && profile.whatsapp_phone.trim()
           ? profile.whatsapp_phone.trim()
           : phone,
+        avatarUrl: profile?.avatar_path
+          ? db.storage.from(PHOTO_BUCKET).getPublicUrl(profile.avatar_path).data.publicUrl
+          : null,
         description: profile?.description ?? "",
         area: profile?.area ?? "",
         address: profile?.address ?? "",

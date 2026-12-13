@@ -1,7 +1,7 @@
 type PartInput = {
   name: string; brand: string; model: string; years: string; oem_number: string;
   alt_grade: string | null; price: number; stock: number; branch: string; image_url: string | null; is_active: boolean;
-  category: string | null;
+  category: string | null; name_en: string | null; brand_en: string | null;
 };
 
 /** Shared validation for create (all required fields) and update (only the fields present). */
@@ -10,6 +10,7 @@ export function parsePart(body: Record<string, unknown>, partial: boolean): { ok
   const str = (key: keyof PartInput, label: string, max: number, required: boolean): string | null => {
     if (!(key in body)) return required && !partial ? `${label} مطلوب` : null;
     const raw = body[key];
+    if (raw === null && !required) { (v as Record<string, unknown>)[key] = null; return null; }
     if (typeof raw !== "string") return `${label} غير صالح`;
     const t = raw.trim().slice(0, max);
     if (required && !t) return `${label} مطلوب`;
@@ -23,6 +24,8 @@ export function parsePart(body: Record<string, unknown>, partial: boolean): { ok
     str("years", "سنوات الصنع", 60, false),
     str("oem_number", "رقم القطعة (OEM)", 64, true),
     str("branch", "الفرع", 80, true),
+    str("name_en", "اسم القطعة بالإنجليزية", 120, false),
+    str("brand_en", "الماركة بالإنجليزية", 60, false),
   ].filter(Boolean);
   if (errs.length) return { ok: false, error: errs[0] as string };
 

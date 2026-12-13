@@ -8,11 +8,11 @@ import { LOW_STOCK_THRESHOLD } from "@/lib/status";
 import { api, Badge, Empty, ErrorBox, Lightbox, Modal, PageHead, Spinner, Thumb, toast, useApi } from "@/components/admin/kit";
 import type { AdminPart } from "@/lib/admin-types";
 
-type Form = { name: string; brand: string; model: string; years: string; oem_number: string; alt_grade: string; price: string; stock: string; branch: string; image_url: string; is_active: boolean; category: string };
+type Form = { name: string; brand: string; name_en: string; brand_en: string; model: string; years: string; oem_number: string; alt_grade: string; price: string; stock: string; branch: string; image_url: string; is_active: boolean; category: string };
 
-const blank = (branch = ""): Form => ({ name: "", brand: "", model: "", years: "", oem_number: "", alt_grade: "", price: "", stock: "0", branch, image_url: "", is_active: true, category: "" });
+const blank = (branch = ""): Form => ({ name: "", brand: "", name_en: "", brand_en: "", model: "", years: "", oem_number: "", alt_grade: "", price: "", stock: "0", branch, image_url: "", is_active: true, category: "" });
 const toForm = (p: AdminPart): Form => ({
-  name: p.name, brand: p.brand, model: p.model ?? "", years: p.years ?? "", oem_number: p.oem_number, alt_grade: p.alt_grade ?? "",
+  name: p.name, brand: p.brand, name_en: p.name_en ?? "", brand_en: p.brand_en ?? "", model: p.model ?? "", years: p.years ?? "", oem_number: p.oem_number, alt_grade: p.alt_grade ?? "",
   price: String(Number(p.price)), stock: String(p.stock), branch: p.branch ?? "", image_url: p.image_url ?? "", is_active: p.is_active, category: p.category ?? "",
 });
 
@@ -49,7 +49,7 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
     if (!part || busy) return;
     setBusy(true);
     const body = {
-      name: f.name, brand: f.brand, model: f.model, years: f.years, oem_number: f.oem_number,
+      name: f.name, brand: f.brand, name_en: f.name_en.trim() || null, brand_en: f.brand_en.trim() || null, model: f.model, years: f.years, oem_number: f.oem_number,
       alt_grade: f.alt_grade.trim() || null, price: Number(f.price), stock: Number(f.stock), branch: f.branch,
       image_url: f.image_url.trim() || null, is_active: f.is_active,
       // Sent only when it changed, so saving a part keeps working before supabase/updates_2026_10.sql adds the column.
@@ -71,12 +71,18 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
     <Modal open={!!part} onClose={onClose} wide title={part === "new" ? "قطعة جديدة" : "تعديل القطعة"}
       footer={<><button type="button" className="btn2" onClick={onClose} disabled={busy}>إلغاء</button><button type="submit" form="part-form" className="btn" disabled={busy || uploading}><Save size={15} />{busy ? "جارٍ الحفظ..." : "حفظ"}</button></>}>
       <form id="part-form" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة بالإنجليزية (اختياري)
+          <input className="inp" dir="auto" maxLength={120} value={f.name_en} onChange={(e) => set("name_en", e.target.value)} placeholder="Oil Filter" />
+        </label>
         <label className="space-y-1 text-xs text-white/65 sm:col-span-2">اسم القطعة *
           <input className="inp" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </label>
         <label className="space-y-1 text-xs text-white/65">الماركة *
           <input className="inp" required list="brand-list" maxLength={60} value={f.brand} onChange={(e) => set("brand", e.target.value)} />
           <datalist id="brand-list">{brandList.map((b) => <option key={b} value={b} />)}</datalist>
+        </label>
+        <label className="space-y-1 text-xs text-white/65">الماركة بالإنجليزية (اختياري)
+          <input className="inp" dir="ltr" maxLength={60} value={f.brand_en} onChange={(e) => set("brand_en", e.target.value)} placeholder="BMW" />
         </label>
         <label className="space-y-1 text-xs text-white/65">رقم القطعة (OEM) *
           <input className="inp" required dir="ltr" maxLength={64} value={f.oem_number} onChange={(e) => set("oem_number", e.target.value)} />

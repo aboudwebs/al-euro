@@ -135,6 +135,8 @@ export type AdminPart = {
   is_active: boolean;
   created_at: string;
   category?: string | null;
+  name_en?: string | null;
+  brand_en?: string | null;
 };
 
 export type AdminCommission = {

@@ -58,6 +58,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261205010000_workshop_profiles_and_photos.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261205020000_support_tickets.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206010000_atomic_workshop_photo_delete.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213010000_workshop_avatar.sql
       - name: Verify schema, access controls, and constraints
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -79,6 +80,11 @@ jobs:
               SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
               WHERE n.nspname = 'public' AND c.relname = 'workshop_photos' AND c.relrowsecurity
             ) THEN RAISE EXCEPTION 'workshop_photos RLS is not enabled'; END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'workshop_profiles' AND column_name = 'avatar_path'
+            ) THEN RAISE EXCEPTION 'workshop avatar column is missing'; END IF;
 
             IF NOT EXISTS (
               SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

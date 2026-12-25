@@ -3,7 +3,7 @@ const ALLOWED_PART_BRANDS = new Set(["BMW", "Audi", "VW", "Mercedes Benz", "Rang
 type PartInput = {
   name: string; brand: string; model: string; years: string; oem_number: string;
   alt_grade: string | null; price: number; stock: number; branch: string; image_url: string | null; is_active: boolean;
-  category: string | null; name_en: string | null; brand_en: string | null;
+  category: string | null; name_en: string | null; brand_en: string | null; compatible_brands: string[];
 };
 
 /** Shared validation for create (all required fields) and update (only the fields present). */
@@ -31,6 +31,14 @@ export function parsePart(body: Record<string, unknown>, partial: boolean): { ok
   ].filter(Boolean);
   if (errs.length) return { ok: false, error: errs[0] as string };
   if ("brand" in v && !ALLOWED_PART_BRANDS.has(String(v.brand))) return { ok: false, error: "الماركة يجب أن تكون من القائمة المعتمدة" };
+  if ("compatible_brands" in body) {
+    const raw = body.compatible_brands;
+    if (!Array.isArray(raw) || raw.length > ALLOWED_PART_BRANDS.size || raw.some((b) => typeof b !== "string" || !ALLOWED_PART_BRANDS.has(b))) return { ok: false, error: "قائمة الماركات المتوافقة غير صالحة" };
+    const unique = [...new Set(raw as string[])];
+    const primary = String(body.brand ?? "");
+    if (unique.includes(primary)) return { ok: false, error: "لا تكرر الماركة الأساسية ضمن الماركات المتوافقة" };
+    v.compatible_brands = unique;
+  }
 
   if ("alt_grade" in body) {
     if (body.alt_grade !== null && typeof body.alt_grade !== "string") return { ok: false, error: "درجة البديل غير صالحة" };

@@ -77,7 +77,7 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
           <input className="inp" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </label>
         <label className="space-y-1 text-xs text-white/65">الماركة *
-          <select className="inp" required value={f.brand} onChange={(e) => set("brand", e.target.value)}>
+          <select className="inp" required value={f.brand} onChange={(e) => { set("brand", e.target.value); set("compatible_brands", f.compatible_brands.filter((b) => b !== e.target.value)); }}>
             <option value="" disabled>اختر الماركة</option>
             {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>

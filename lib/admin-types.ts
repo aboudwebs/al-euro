@@ -124,6 +124,7 @@ export type AdminPart = {
   id: string;
   name: string;
   brand: string;
+  compatible_brands?: string[] | null;
   model: string | null;
   years: string | null;
   oem_number: string;

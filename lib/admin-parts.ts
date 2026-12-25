@@ -1,3 +1,5 @@
+const ALLOWED_PART_BRANDS = new Set(["BMW", "Audi", "VW", "Mercedes Benz", "Range Rover", "JAGUAR"]);
+
 type PartInput = {
   name: string; brand: string; model: string; years: string; oem_number: string;
   alt_grade: string | null; price: number; stock: number; branch: string; image_url: string | null; is_active: boolean;
@@ -28,6 +30,7 @@ export function parsePart(body: Record<string, unknown>, partial: boolean): { ok
     str("brand_en", "الماركة بالإنجليزية", 60, false),
   ].filter(Boolean);
   if (errs.length) return { ok: false, error: errs[0] as string };
+  if ("brand" in v && !ALLOWED_PART_BRANDS.has(String(v.brand))) return { ok: false, error: "الماركة يجب أن تكون من القائمة المعتمدة" };
 
   if ("alt_grade" in body) {
     if (body.alt_grade !== null && typeof body.alt_grade !== "string") return { ok: false, error: "درجة البديل غير صالحة" };

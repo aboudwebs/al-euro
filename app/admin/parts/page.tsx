@@ -65,7 +65,6 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
     onClose();
   }
 
-  const brandList = Array.from(new Set([...BRANDS, ...(f.brand ? [] : [])]));
 
   return (
     <Modal open={!!part} onClose={onClose} wide title={part === "new" ? "قطعة جديدة" : "تعديل القطعة"}
@@ -78,8 +77,10 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
           <input className="inp" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} />
         </label>
         <label className="space-y-1 text-xs text-white/65">الماركة *
-          <input className="inp" required list="brand-list" maxLength={60} value={f.brand} onChange={(e) => set("brand", e.target.value)} />
-          <datalist id="brand-list">{brandList.map((b) => <option key={b} value={b} />)}</datalist>
+          <select className="inp" required value={f.brand} onChange={(e) => set("brand", e.target.value)}>
+            <option value="" disabled>اختر الماركة</option>
+            {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
         </label>
         <label className="space-y-1 text-xs text-white/65">الماركة بالإنجليزية (اختياري)
           <input className="inp" dir="ltr" maxLength={60} value={f.brand_en} onChange={(e) => set("brand_en", e.target.value)} placeholder="BMW" />

@@ -8,11 +8,11 @@ import { LOW_STOCK_THRESHOLD } from "@/lib/status";
 import { api, Badge, Empty, ErrorBox, Lightbox, Modal, PageHead, Spinner, Thumb, toast, useApi } from "@/components/admin/kit";
 import type { AdminPart } from "@/lib/admin-types";
 
-type Form = { name: string; brand: string; name_en: string; brand_en: string; model: string; years: string; oem_number: string; alt_grade: string; price: string; stock: string; branch: string; image_url: string; is_active: boolean; category: string };
+type Form = { name: string; brand: string; compatible_brands: string[]; name_en: string; brand_en: string; model: string; years: string; oem_number: string; alt_grade: string; price: string; stock: string; branch: string; image_url: string; is_active: boolean; category: string };
 
-const blank = (branch = ""): Form => ({ name: "", brand: "", name_en: "", brand_en: "", model: "", years: "", oem_number: "", alt_grade: "", price: "", stock: "0", branch, image_url: "", is_active: true, category: "" });
+const blank = (branch = ""): Form => ({ name: "", brand: "", compatible_brands: [], name_en: "", brand_en: "", model: "", years: "", oem_number: "", alt_grade: "", price: "", stock: "0", branch, image_url: "", is_active: true, category: "" });
 const toForm = (p: AdminPart): Form => ({
-  name: p.name, brand: p.brand, name_en: p.name_en ?? "", brand_en: p.brand_en ?? "", model: p.model ?? "", years: p.years ?? "", oem_number: p.oem_number, alt_grade: p.alt_grade ?? "",
+  name: p.name, brand: p.brand, compatible_brands: p.compatible_brands ?? [], name_en: p.name_en ?? "", brand_en: p.brand_en ?? "", model: p.model ?? "", years: p.years ?? "", oem_number: p.oem_number, alt_grade: p.alt_grade ?? "",
   price: String(Number(p.price)), stock: String(p.stock), branch: p.branch ?? "", image_url: p.image_url ?? "", is_active: p.is_active, category: p.category ?? "",
 });
 
@@ -49,7 +49,7 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
     if (!part || busy) return;
     setBusy(true);
     const body = {
-      name: f.name, brand: f.brand, name_en: f.name_en.trim() || null, brand_en: f.brand_en.trim() || null, model: f.model, years: f.years, oem_number: f.oem_number,
+      name: f.name, brand: f.brand, compatible_brands: f.compatible_brands, name_en: f.name_en.trim() || null, brand_en: f.brand_en.trim() || null, model: f.model, years: f.years, oem_number: f.oem_number,
       alt_grade: f.alt_grade.trim() || null, price: Number(f.price), stock: Number(f.stock), branch: f.branch,
       image_url: f.image_url.trim() || null, is_active: f.is_active,
       // Sent only when it changed, so saving a part keeps working before supabase/updates_2026_10.sql adds the column.
@@ -82,6 +82,7 @@ function PartModal({ part, branches, categories, onClose, onSaved }: { part: Adm
             {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </label>
+        <fieldset className="space-y-2 rounded-xl border border-white/10 p-3 sm:col-span-2"><legend className="px-1 text-xs text-white/65">الماركات المتوافقة مع القطعة (اختياري)</legend><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{BRANDS.filter((b) => b !== f.brand).map((b) => <label key={b} className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-sm text-white/80"><input type="checkbox" className="h-4 w-4 accent-[#0A84FF]" checked={f.compatible_brands.includes(b)} onChange={(e) => set("compatible_brands", e.target.checked ? [...f.compatible_brands, b] : f.compatible_brands.filter((x) => x !== b))} />{b}</label>)}</div><span className="block text-[11px] text-white/40">حدد الماركات الأخرى التي تركب عليها نفس القطعة. يمكنك ترك الحقل فارغاً.</span></fieldset>
         <label className="space-y-1 text-xs text-white/65">الماركة بالإنجليزية (اختياري)
           <input className="inp" dir="ltr" maxLength={60} value={f.brand_en} onChange={(e) => set("brand_en", e.target.value)} placeholder="BMW" />
         </label>
@@ -160,7 +161,7 @@ function PartRow({ p, onEdit, onChanged, onZoom }: { p: AdminPart; onEdit: () =>
   return (
     <tr className={`border-b border-white/[0.07] last:border-0 ${p.is_active ? "" : "opacity-60"}`}>
       <td className="px-4 py-2.5"><Thumb src={p.image_url} alt={p.name} onOpen={onZoom} className="h-12 w-12" /></td>
-      <td className="px-2"><span className="font-medium text-white">{p.name}</span><small className="block text-white/50">{[p.brand, p.model, p.years].filter(Boolean).join(" · ")}</small></td>
+      <td className="px-2"><span className="font-medium text-white">{p.name}</span><small className="block text-white/50">{[p.brand, p.model, p.years].filter(Boolean).join(" · ")}</small>{p.compatible_brands?.length ? <small className="block text-sky-300/80">متوافقة مع: {p.compatible_brands.join("، ")}</small> : null}</td>
       <td className="px-2 text-white/80" dir="ltr" style={{ textAlign: "right" }}>{p.oem_number}</td>
       <td className="px-2">
         <input aria-label="السعر" className="inp !w-24 !py-1.5" type="number" min={0} step="0.01" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} />

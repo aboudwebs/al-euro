@@ -105,6 +105,13 @@ export async function POST(req: Request) {
     if (typeof addressId !== "string" || !addressId.trim()) {
       return reply({ error: "يجب إضافة عنوان شحن محفوظ قبل تأكيد الطلب" }, 400);
     }
+    const shamTxRaw = form.get("shamTransactionNumber");
+    const shamSenderRaw = form.get("shamSenderName");
+    const shamTransactionNumber = typeof shamTxRaw === "string" ? shamTxRaw.trim() : "";
+    const shamSenderName = typeof shamSenderRaw === "string" ? shamSenderRaw.trim() : "";
+    if (shamTransactionNumber.length > 120 || shamSenderName.length > 120) {
+      return reply({ error: "بيانات تحويل شام كاش طويلة جداً" }, 400);
+    }
     const receiptFileForHash = form.get("receipt");
     if (receiptFileForHash && typeof receiptFileForHash !== "string" && receiptFileForHash.size > 5 * 1024 * 1024) {
       return reply({ error: "حجم الصورة يجب ألا يتجاوز 5 ميغابايت" }, 413);
@@ -119,6 +126,8 @@ export async function POST(req: Request) {
       cashbackUsed,
       addressId: typeof addressId === "string" ? addressId.trim() : null,
       receiptHash,
+      shamTransactionNumber: pay === PAY_METHOD.sham && shamTransactionNumber ? shamTransactionNumber : null,
+      shamSenderName: pay === PAY_METHOD.sham && shamSenderName ? shamSenderName : null,
     })).digest("hex");
 
     const { data: previousOrder, error: previousOrderError } = await db
@@ -240,6 +249,12 @@ export async function POST(req: Request) {
 
     let receiptPath: string | null = null;
     if (pay === PAY_METHOD.sham && amountDue > 0) {
+      if (!shamTransactionNumber) {
+        return reply({ error: "يرجى إدخال رقم عملية شام كاش" }, 400);
+      }
+      if (!shamSenderName) {
+        return reply({ error: "يرجى إدخال اسم المرسل في شام كاش" }, 400);
+      }
       const file = form.get("receipt");
       if (!file || typeof file === "string" || (file as Blob).size === 0) {
         return reply({ error: "يرجى إرفاق إشعار تحويل شام كاش" }, 400);
@@ -277,6 +292,8 @@ export async function POST(req: Request) {
       p_invoice_total_syp: invoiceTotalSyp,
       p_invoice_cashback_used_syp: invoiceCashbackUsedSyp,
       p_invoice_amount_due_syp: invoiceAmountDueSyp,
+      p_sham_transaction_number: finalPayMethod === PAY_METHOD.sham && amountDue > 0 ? shamTransactionNumber : null,
+      p_sham_sender_name: finalPayMethod === PAY_METHOD.sham && amountDue > 0 ? shamSenderName : null,
     });
 
     if (createError || !result) {
@@ -286,6 +303,7 @@ export async function POST(req: Request) {
       const message = createError?.message ?? "تعذر حفظ الطلب، حاول مجدداً";
       const safeMessage = message.includes("مفتاح التأكيد") || message.includes("رصيد الكاش باك")
         || message.includes("الكاش باك") || message.includes("سقف الدين")
+        || message.includes("شام كاش")
         ? message
         : "تعذر حفظ الطلب، حاول مجدداً";
       return reply({ error: safeMessage }, 400);
@@ -329,6 +347,8 @@ export async function POST(req: Request) {
       invoiceTotalSyp: result.invoiceTotalSyp ?? invoiceTotalSyp,
       invoiceCashbackUsedSyp: result.invoiceCashbackUsedSyp ?? invoiceCashbackUsedSyp,
       invoiceAmountDueSyp: result.invoiceAmountDueSyp ?? invoiceAmountDueSyp,
+      shamTransactionNumber: result.shamTransactionNumber ?? (finalPayMethod === PAY_METHOD.sham && amountDue > 0 ? shamTransactionNumber : null),
+      shamSenderName: result.shamSenderName ?? (finalPayMethod === PAY_METHOD.sham && amountDue > 0 ? shamSenderName : null),
       duplicate: result.created === false,
     });
   } catch (err) {
@@ -348,8 +368,9 @@ export async function GET() {
     const db = getSupabaseAdmin();
     const list = (fields: string) =>
       db.from("orders").select(fields).eq("user_id", auth.user.id).order("created_at", { ascending: false }).limit(30);
-    // tracking_number / delivery_address come from supabase/updates_2026_10.sql; without it the list still loads.
-    let { data, error } = await list(`${LIST_FIELDS}, tracking_number, delivery_address`);
+    // tracking_number / delivery_address / sham_* come from migrations; without them the list still loads.
+    let { data, error } = await list(`${LIST_FIELDS}, tracking_number, delivery_address, sham_transaction_number, sham_sender_name`);
+    if (error?.code === "42703") ({ data, error } = await list(`${LIST_FIELDS}, tracking_number, delivery_address`));
     if (error?.code === "42703") ({ data, error } = await list(LIST_FIELDS));
     if (error) {
       console.error("[api/orders] list:", error);

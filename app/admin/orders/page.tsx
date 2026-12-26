@@ -136,8 +136,18 @@ function OrderDrawer({ id, onClose, onChanged, isWorker }: { id: string | null; 
           <DeliveryBox order={o} onSaved={done} />
 
           {o.receipt_signed_url !== undefined && o.pay_method === PAY_METHOD.sham && (
-            <section>
-              <h4 className="mb-2 text-sm font-semibold text-white">إيصال شام كاش</h4>
+            <section className="space-y-2">
+              <h4 className="text-sm font-semibold text-white">إيصال شام كاش</h4>
+              {(o.sham_transaction_number || o.sham_sender_name) && (
+                <div className="space-y-1 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-sm">
+                  {o.sham_transaction_number && (
+                    <p className="text-white/80">رقم العملية: <b className="text-white" dir="ltr">{o.sham_transaction_number}</b></p>
+                  )}
+                  {o.sham_sender_name && (
+                    <p className="text-white/80">اسم المرسل: <b className="text-white">{o.sham_sender_name}</b></p>
+                  )}
+                </div>
+              )}
               <Thumb src={o.receipt_signed_url} alt="إيصال" onOpen={setZoom} className="h-40 w-32" />
             </section>
           )}

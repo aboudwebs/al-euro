@@ -71,6 +71,8 @@ export default function PaymentsPage() {
                   <div><dt className="inline text-white/45">الهاتف: </dt><dd className="inline text-white" dir="ltr">{p.customer_phone}</dd></div>
                   <div><dt className="inline text-white/45">الحساب: </dt><dd className="inline text-white">{ROLE_LABEL[p.user_role]}{acc?.city ? ` · ${acc.city}` : ""}</dd></div>
                   {acc?.license && <div><dt className="inline text-white/45">الترخيص: </dt><dd className="inline text-white">{acc.license}</dd></div>}
+                  {p.sham_transaction_number && <div><dt className="inline text-white/45">رقم العملية: </dt><dd className="inline font-semibold text-white" dir="ltr">{p.sham_transaction_number}</dd></div>}
+                  {p.sham_sender_name && <div><dt className="inline text-white/45">اسم المرسل: </dt><dd className="inline font-semibold text-white">{p.sham_sender_name}</dd></div>}
                   {!p.receipt_signed_url && <p className="text-xs text-[#FF9F0A]">لا يوجد إيصال مرفق — لا تعتمد الدفعة</p>}
                 </dl>
               </div>

@@ -32,6 +32,8 @@ export type AdminOrder = {
   created_at: string;
   has_receipt?: boolean;
   receipt_signed_url?: string | null;
+  sham_transaction_number?: string | null;
+  sham_sender_name?: string | null;
   tracking_number?: string | null;
   delivery_address?: DeliveryAddress | null;
 };

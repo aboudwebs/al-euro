@@ -30,7 +30,7 @@ export async function GET() {
       return NextResponse.json({ workshops: [] }, { headers: NO_STORE });
     }
 
-    const [profilesResult, photosResult] = await Promise.all([
+    const [profilesResult, photosResult, ordersResult] = await Promise.all([
       db.from("workshop_profiles")
         .select("workshop_id,description,whatsapp_phone,area,address,working_hours,latitude,longitude,avatar_path,is_listed")
         .in("workshop_id", ids),
@@ -40,11 +40,37 @@ export async function GET() {
         .order("is_primary", { ascending: false })
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: true }),
+      db.from("orders")
+        .select("user_id,items")
+        .in("user_id", ids)
+        .eq("status", "delivered"),
     ]);
 
     if (profilesResult.error || photosResult.error) {
       console.error("[api/workshops] profile/gallery select:", profilesResult.error || photosResult.error);
       return NextResponse.json({ error: "تعذر تحميل تفاصيل الورشات" }, { status: 500, headers: NO_STORE });
+    }
+
+    const orderStats = new Map<string, { completedOrdersCount: number; pulledPartsCount: number }>();
+    if (ordersResult.error) {
+      console.error("[api/workshops] orders aggregate select:", ordersResult.error);
+    } else {
+      for (const order of ordersResult.data ?? []) {
+        const workshopId = String(order.user_id);
+        const current = orderStats.get(workshopId) ?? { completedOrdersCount: 0, pulledPartsCount: 0 };
+        current.completedOrdersCount += 1;
+        let partsInOrder = 0;
+        if (Array.isArray(order.items)) {
+          for (const item of order.items) {
+            const qty = Number((item as Record<string, unknown> | null)?.qty);
+            if (Number.isFinite(qty) && qty > 0) {
+              partsInOrder += Math.floor(qty);
+            }
+          }
+        }
+        current.pulledPartsCount += partsInOrder;
+        orderStats.set(workshopId, current);
+      }
     }
 
     const profiles = new Map((profilesResult.data ?? []).map((profile) => [String(profile.workshop_id), profile]));
@@ -64,6 +90,7 @@ export async function GET() {
     const workshops = rows.map((row) => {
       const id = String(row.id);
       const profile = profiles.get(id);
+      const stats = orderStats.get(id);
       const phone = typeof row.phone === "string" ? row.phone.trim() : "";
       const specs = Array.isArray(row.specs)
         ? row.specs.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
@@ -87,6 +114,8 @@ export async function GET() {
         latitude: profile?.latitude ?? null,
         longitude: profile?.longitude ?? null,
         photos: photosByWorkshop.get(id) ?? [],
+        completedOrdersCount: stats?.completedOrdersCount ?? 0,
+        pulledPartsCount: stats?.pulledPartsCount ?? 0,
       };
     }).filter((row) => row.name && row.phone && profiles.get(row.id)?.is_listed !== false);
 

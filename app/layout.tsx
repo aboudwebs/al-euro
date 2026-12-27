@@ -10,6 +10,7 @@ const font = Tajawal({
 export const metadata = {
   title: "اليورو | لوحة الإدارة",
   description: "نظام إدارة اليورو وواجهات API الخاصة بالتطبيق",
+  icons: { icon: "/euro-icon.jpg", shortcut: "/euro-icon.jpg", apple: "/euro-icon.jpg" },
   robots: { index: false, follow: false },
 };
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BodyTooLargeError, readFormDataLimited } from "../lib/http.ts";
+import { BodyTooLargeError, publicJsonResponse, readFormDataLimited } from "../lib/http.ts";
 
 function multipart(size: number, headers: Record<string, string> = {}): Request {
   const form = new FormData();
@@ -8,6 +8,38 @@ function multipart(size: number, headers: Record<string, string> = {}): Request 
   form.set("receipt", new Blob([new Uint8Array(size)], { type: "image/png" }), "r.png");
   return new Request("https://example.test/api/orders", { method: "POST", body: form, headers });
 }
+
+test("public JSON responses expose an ETag and return 304 for a matching validator", async () => {
+  const body = { parts: [{ id: "p1", name: "فلتر" }] };
+  const first = publicJsonResponse(new Request("https://example.test/api/parts"), body);
+  assert.equal(first.status, 200);
+  const etag = first.headers.get("etag");
+  assert.ok(etag);
+  assert.match(first.headers.get("cache-control") ?? "", /public, max-age=10/);
+  assert.deepEqual(await first.json(), body);
+
+  const notModified = publicJsonResponse(
+    new Request("https://example.test/api/parts", { headers: { "if-none-match": etag! } }),
+    body,
+  );
+  assert.equal(notModified.status, 304);
+  assert.equal(await notModified.text(), "");
+  assert.equal(notModified.headers.get("etag"), etag);
+});
+
+test("public JSON ETag matching accepts weak validators and wildcard", () => {
+  const body = { workshops: [] };
+  const first = publicJsonResponse(new Request("https://example.test"), body);
+  const etag = first.headers.get("etag")!;
+  assert.equal(
+    publicJsonResponse(new Request("https://example.test", { headers: { "if-none-match": `W/${etag}` } }), body).status,
+    304,
+  );
+  assert.equal(
+    publicJsonResponse(new Request("https://example.test", { headers: { "if-none-match": "*" } }), body).status,
+    304,
+  );
+});
 
 test("a small multipart body is parsed", async () => {
   const form = await readFormDataLimited(multipart(1024), 64 * 1024);

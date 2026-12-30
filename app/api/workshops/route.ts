@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { publicJsonResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -9,7 +10,7 @@ const PHOTO_BUCKET = "workshop-photos";
  * Public workshop directory.
  * Only active workshop accounts are visible; private account fields are never selected.
  */
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const db = getSupabaseAdmin();
     const { data, error } = await db
@@ -27,7 +28,7 @@ export async function GET() {
     const rows = data ?? [];
     const ids = rows.map((row) => String(row.id));
     if (ids.length === 0) {
-      return NextResponse.json({ workshops: [] }, { headers: NO_STORE });
+      return publicJsonResponse(req, { workshops: [] });
     }
 
     const [profilesResult, photosResult, ordersResult] = await Promise.all([
@@ -119,7 +120,7 @@ export async function GET() {
       };
     }).filter((row) => row.name && row.phone && profiles.get(row.id)?.is_listed !== false);
 
-    return NextResponse.json({ workshops }, { headers: NO_STORE });
+    return publicJsonResponse(req, { workshops });
   } catch (err) {
     console.error("[api/workshops] GET:", err);
     return NextResponse.json({ error: "تعذر تحميل دليل الورشات" }, { status: 500, headers: NO_STORE });

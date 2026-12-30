@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { publicJsonResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /** Public read-only catalog for guests and signed-in customers: active rows of the parts table. */
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const db = getSupabaseAdmin();
     const FIELDS = "id, name, brand, compatible_brands, name_en, brand_en, model, years, oem_number, alt_grade, price, stock, branch, image_url";
@@ -42,7 +43,7 @@ export async function GET() {
       image: typeof p.image_url === "string" && /^https?:\/\//.test(p.image_url) ? p.image_url : null,
     }));
 
-    return NextResponse.json({ parts }, { headers: NO_STORE });
+    return publicJsonResponse(req, { parts });
   } catch (err) {
     console.error("[api/parts] GET:", err);
     return NextResponse.json({ error: "تعذر تحميل الكتالوج" }, { status: 500, headers: NO_STORE });

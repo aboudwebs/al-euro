@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /** Small request helpers: a bounded JSON reader and the caller's IP address. */
 
 export class BodyTooLargeError extends Error {
@@ -69,4 +71,24 @@ export function clientIp(req: Request): string {
   if (real) return real.slice(0, 64);
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return (forwarded || "unknown").slice(0, 64);
+}
+
+
+/** ETag-backed response for anonymous, read-only JSON resources. */
+export function publicJsonResponse(req: Request, body: unknown, maxAgeSeconds = 10): Response {
+  const serialized = JSON.stringify(body);
+  const etag = `"${createHash("sha256").update(serialized).digest("base64url")}"`;
+  const headers = {
+    "Cache-Control": `public, max-age=${maxAgeSeconds}, stale-while-revalidate=20`,
+    ETag: etag,
+    "Vary": "Accept-Encoding",
+  };
+  const validators = (req.headers.get("if-none-match") ?? "").split(",").map((value) => value.trim());
+  if (validators.includes("*") || validators.includes(etag) || validators.includes("W/" + etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(serialized, {
+    status: 200,
+    headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+  });
 }

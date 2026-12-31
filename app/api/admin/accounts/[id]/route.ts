@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaffAccess } from "@/lib/admin-guard";
 import { dbFail, fail, isUuid, ok, readJson } from "@/lib/admin-api";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { notifyUser } from "@/lib/push";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Workshop tiers are calculated by delivered purchases; admins can change activation and debt limit only. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const guard = await requireAdmin();
+  const guard = await requireStaffAccess("accounts");
   if (!guard.ok) return guard.response;
   if (!isUuid(id)) return fail("معرّف الحساب غير صالح");
 

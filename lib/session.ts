@@ -9,12 +9,15 @@ export const SESSION_AGE = 60 * 60 * 24 * 30; // seconds
 
 export type Role = "workshop" | "marketer" | "customer" | "admin" | "worker";
 
+export type WorkerType = "regular" | "support";
+
 export type Session = {
   id: string;
   role: Role;
   name: string;
   phone: string;
   my_ref_code?: string | null;
+  workerType?: WorkerType;
   iat: number;
   /** Token version of the account when this token was issued (absent on tokens issued before revocation existed = 0). */
   v?: number;

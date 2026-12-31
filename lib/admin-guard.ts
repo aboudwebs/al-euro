@@ -20,8 +20,8 @@ function deny(error: string, status: number): { ok: false; response: NextRespons
  *   if (!guard.ok) return guard.response;
  */
 
-export type StaffScope = "orders" | "parts";
-export type StaffContext = AdminContext & { role: "admin" | "worker" };
+export type StaffScope = "orders" | "parts" | "accounts" | "payments" | "support";
+export type StaffContext = AdminContext & { role: "admin" | "worker"; workerType?: "regular" | "support" };
 
 /** Allows admins everywhere and workers only in their explicitly granted section. */
 export async function requireStaffAccess(scope: StaffScope): Promise<
@@ -35,7 +35,7 @@ export async function requireStaffAccess(scope: StaffScope): Promise<
   if (session.role === "worker" && !["orders", "parts"].includes(scope)) return deny("غير مصرح", 403);
 
   const { data: user, error } = await getSupabaseAdmin()
-    .from("users").select("id, name, phone, role, is_active").eq("id", session.id).maybeSingle();
+    .from("users").select("id, name, phone, role, is_active, worker_type").eq("id", session.id).maybeSingle();
   if (error) {
     console.error("[staff-guard] user lookup:", error);
     return deny("تعذر التحقق من الصلاحيات", 500);

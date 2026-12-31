@@ -29,7 +29,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const path = usePathname() || "";
   const { theme, setTheme } = useTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [role, setRole] = useState<"admin" | "worker" | null>(null);
+  const [role, setRole] = useState<"admin" | "worker" | null>(null);\n  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
   const bare = path === "/admin/login" || path === "/admin/reset-password" || path.endsWith("/print");
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     let alive = true;
     fetch("/api/auth", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (alive) setRole(d?.user?.role === "worker" ? "worker" : d?.user?.role === "admin" ? "admin" : null); })
+      .then((d) => { if (alive) { setRole(d?.user?.role === "worker" ? "worker" : d?.user?.role === "admin" ? "admin" : null); setWorkerType(d?.user?.worker_type === "support" ? "support" : "regular"); } })
       .catch(() => { if (alive) setRole(null); });
     return () => { alive = false; };
   }, [bare]);
@@ -62,7 +62,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   if (bare) return <>{children}<Toaster /></>;
 
-  const navItems = role === "worker" ? NAV.filter((it) => it.href === "/admin/orders" || it.href === "/admin/parts") : role === "admin" ? NAV : [];
+  const navItems = role === "worker" ? NAV.filter((it) => (workerType === "support" ? ["/admin/orders", "/admin/accounts", "/admin/payments", "/admin/support"] : ["/admin/orders", "/admin/parts"]).includes(it.href)) : role === "admin" ? NAV : [];
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
 
   const link = (it: Item, mobile: boolean) => {

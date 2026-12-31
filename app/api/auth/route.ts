@@ -270,6 +270,7 @@ export async function POST(req: Request) {
         name: existingUser.name,
         phone: existingUser.phone,
         my_ref_code: existingUser.my_ref_code,
+        workerType: existingUser.role === "worker" && existingUser.worker_type === "support" ? "support" : "regular",
       });
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { password_hash: _omit, ...publicUser } = existingUser;

@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaffAccess } from "@/lib/admin-guard";
 import { clampLimit, cleanSearch, dbFail, ok } from "@/lib/admin-api";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -9,7 +9,7 @@ const FIELDS =
   "id, role, name, phone, license, license_verification_status, license_verification_workshop_name, license_verification_address, license_verification_evidence, license_verification_notes, license_verification_reviewed_at, city, specs, tier, debt_limit, debt_balance, debt_started_at, cashback_balance, loyalty_season_spend, loyalty_season_started_at, my_ref_code, referred_by_code, is_active, is_commercial_verified, created_at";
 
 export async function GET(req: Request) {
-  const guard = await requireAdmin();
+  const guard = await requireStaffAccess("accounts");
   if (!guard.ok) return guard.response;
 
   const url = new URL(req.url);

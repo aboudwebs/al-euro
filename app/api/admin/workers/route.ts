@@ -47,6 +47,7 @@ export async function POST(req: Request) {
 
     const result = await db.from("users").insert({
       role: "worker",
+      worker_type: workerType,
       name,
       phone: employeeId,
       password_hash: hashPassword(password),

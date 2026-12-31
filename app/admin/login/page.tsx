@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 export default function AdminLogin() {
   const [role, setRole] = useState<"admin" | "worker">("admin");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // Shown after the password was accepted for an administrator who enabled two-step verification.
@@ -53,7 +54,7 @@ export default function AdminLogin() {
           </div>
         </div>
         <input className="inp" dir="ltr" autoComplete="username" inputMode={role === "worker" ? "numeric" : "tel"} maxLength={role === "worker" ? 10 : 20} placeholder={role === "worker" ? "معرّف الموظف (8–10 أرقام)" : "رقم الموبايل"} value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        <input className="inp" type="password" autoComplete="current-password" placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <div className="relative">\n          <input className="inp pe-12" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} required />\n          <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} className="absolute inset-y-0 end-2 flex items-center justify-center rounded-lg px-3 text-white/65 hover:text-white">\n            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}\n          </button>\n        </div>
         {needCode && (
           <input className="inp" dir="ltr" autoComplete="one-time-code" inputMode="text" maxLength={16} placeholder="رمز التطبيق (6 أرقام) أو رمز استرداد" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
         )}

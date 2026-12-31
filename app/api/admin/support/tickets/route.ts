@@ -1,4 +1,5 @@
-import { requireStaffAccess } from "@/lib/admin-guard";\nimport { readBody, reply, optText, dbError, isUuid } from "@/lib/account-api";
+import { requireStaffAccess } from "@/lib/admin-guard";
+import { readBody, reply, optText, dbError, isUuid } from "@/lib/account-api";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -6,9 +7,8 @@ const STATUSES = ["open", "in_progress", "answered", "closed"] as const;
 
 export async function GET() {
   try {
-    const auth = await requireUser({ allowAdmin: true });
-    if (!auth.ok) return auth.response;
-    if (auth.user.role !== "admin") return reply({ error: "غير مصرح" }, 403);
+    const guard = await requireStaffAccess("support");
+    if (!guard.ok) return guard.response;
 
     const { data, error } = await getSupabaseAdmin()
       .from("support_tickets")
@@ -25,9 +25,8 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const auth = await requireUser({ allowAdmin: true });
-    if (!auth.ok) return auth.response;
-    if (auth.user.role !== "admin") return reply({ error: "غير مصرح" }, 403);
+    const guard = await requireStaffAccess("support");
+    if (!guard.ok) return guard.response;
 
     const body = await readBody(req);
     if (!body || !isUuid(body.id)) return reply({ error: "معرّف الطلب غير صالح" }, 400);

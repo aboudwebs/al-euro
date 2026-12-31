@@ -82,8 +82,10 @@ export async function middleware(req: NextRequest) {
   if (isUnder(pathname, "/api/admin")) {
     if (!session) return NextResponse.json({ error: "يرجى تسجيل الدخول" }, { status: 401 });
     if (session.role !== "admin") {
+      const supportScopes = ["/api/admin/orders", "/api/admin/accounts", "/api/admin/payments", "/api/admin/support"];
+      const regularScopes = ["/api/admin/orders", "/api/admin/parts"];
       const workerAllowed = session.role === "worker" &&
-        (isUnder(pathname, "/api/admin/orders") || isUnder(pathname, "/api/admin/parts"));
+        (session.workerType === "support" ? supportScopes : regularScopes).some((base) => isUnder(pathname, base));
       if (!workerAllowed) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
     }
     return NextResponse.next();
@@ -92,7 +94,10 @@ export async function middleware(req: NextRequest) {
   if (isUnder(pathname, "/admin")) {
     if (!session) return NextResponse.redirect(new URL("/admin/login", req.url));
     if (session.role === "worker") {
-      if (pathname === "/admin" || !(isUnder(pathname, "/admin/orders") || isUnder(pathname, "/admin/parts"))) {
+      const supportPages = ["/admin/orders", "/admin/accounts", "/admin/payments", "/admin/support"];
+      const regularPages = ["/admin/orders", "/admin/parts"];
+      const allowedPages = session.workerType === "support" ? supportPages : regularPages;
+      if (pathname === "/admin" || !allowedPages.some((base) => isUnder(pathname, base))) {
         return NextResponse.redirect(new URL("/admin/orders", req.url));
       }
     } else if (session.role !== "admin") {

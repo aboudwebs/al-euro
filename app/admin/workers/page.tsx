@@ -4,12 +4,12 @@ import Link from "next/link";
 import { Check, Pause, Plus, Trash2, UserCog } from "lucide-react";
 import { api, Badge, Empty, ErrorBox, Modal, PageHead, Spinner, toast, useApi } from "@/components/admin/kit";
 
-type Worker = { id: string; name: string; phone: string; is_active: boolean; created_at: string };
+type Worker = { id: string; name: string; phone: string; is_active: boolean; worker_type: "regular" | "support"; created_at: string };
 
 export default function WorkersPage() {
   const { data, error, loading, reload } = useApi<{ workers: Worker[] }>("/api/admin/workers");
   const [name, setName] = useState("");
-    const [password, setPassword] = useState("");
+    const [password, setPassword] = useState("");\n  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
   const [busy, setBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Worker | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -19,11 +19,11 @@ export default function WorkersPage() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const r = await api("/api/admin/workers", { method: "POST", body: { name, password } });
+    const r = await api("/api/admin/workers", { method: "POST", body: { name, password, worker_type: workerType } });
     setBusy(false);
     if (!r.ok) return toast(r.error, "err");
     setName("");
-    setPassword("");
+    setPassword("");\n    setWorkerType("regular");
     toast("تم إنشاء حساب الموظف");
     reload();
   }
@@ -71,7 +71,7 @@ export default function WorkersPage() {
         <div className="flex items-end">
           <button type="submit" className="btn w-full" disabled={busy}><Plus size={16} />{busy ? "جارٍ الإنشاء..." : "إنشاء حساب موظف"}</button>
         </div>
-        <p className="text-xs text-white/45 sm:col-span-2 lg:col-span-4">الموظف يستطيع إدارة الطلبات والكتالوج فقط. لا يمكنه الوصول إلى بقية أقسام الإدارة.</p>
+        <p className="text-xs text-white/45 sm:col-span-2 lg:col-span-4">العادي: الطلبات وقطع الغيار. الدعم الفني: الطلبات والحسابات ودفعات شام كاش والدعم الفني.</p>
       </form>
 
       {error && <ErrorBox message={error} onRetry={reload} />}
@@ -83,7 +83,7 @@ export default function WorkersPage() {
             <div className="min-w-0">
               <h3 className="truncate font-semibold text-white">{worker.name}</h3>
               <p className="mt-1 text-sm text-white/60" dir="ltr" style={{ textAlign: "right" }}>ID: {worker.phone}</p>
-              <div className="mt-2"><Badge tone={worker.is_active ? "ok" : "warn"}>{worker.is_active ? "نشط" : "موقوف"}</Badge></div>
+              <div className="mt-2"><div className="flex flex-wrap gap-1"><Badge tone={worker.is_active ? "ok" : "warn"}>{worker.is_active ? "نشط" : "موقوف"}</Badge><Badge tone="info">{worker.worker_type === "support" ? "دعم فني" : "موظف عادي"}</Badge></div></div>
             </div>
             <div className="flex flex-col gap-2"><Link href={"/admin/workers/" + worker.id} className="btn2">عرض التفاصيل</Link><div className="flex flex-wrap gap-2"><button type="button" className={worker.is_active ? "btn2 !text-[#FF6961]" : "btn"} onClick={() => toggle(worker)}>
               {worker.is_active ? <><Pause size={15} />إيقاف</> : <><Check size={15} />تفعيل</>}

@@ -105,6 +105,19 @@ export default function SecurityPage() {
           </div>
         )}
       </section>
+      <section className="card space-y-3">
+        <div className="flex items-center gap-2 text-white"><KeyRound size={20} /><h2 className="font-semibold">تغيير كلمة مرور المدير</h2></div>
+        <p className="text-sm text-white/65">أدخل كلمة المرور الحالية ثم الجديدة. يجب أن تتكون الجديدة من 8 أحرف على الأقل. سيتم إنهاء الجلسات الأخرى بعد التغيير.</p>
+        <form className="space-y-3" onSubmit={changePassword}>
+          <div className="relative">
+            <input className="inp pe-12" type={showPasswords ? "text" : "password"} autoComplete="current-password" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            <button type="button" onClick={() => setShowPasswords((v) => !v)} aria-label={showPasswords ? "إخفاء كلمات المرور" : "إظهار كلمات المرور"} className="absolute inset-y-0 end-2 flex items-center px-3 text-white/65 hover:text-white">{showPasswords ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+          </div>
+          <input className="inp" type={showPasswords ? "text" : "password"} autoComplete="new-password" placeholder="كلمة المرور الجديدة" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} maxLength={128} required />
+          <input className="inp" type={showPasswords ? "text" : "password"} autoComplete="new-password" placeholder="تأكيد كلمة المرور الجديدة" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} maxLength={128} required />
+          <button type="submit" className="btn" disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword}>{passwordBusy ? "جارٍ تغيير كلمة المرور..." : "حفظ كلمة المرور الجديدة"}</button>
+        </form>
+      </section>
     </div>
   );
 }

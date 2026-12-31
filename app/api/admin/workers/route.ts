@@ -6,7 +6,7 @@ import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
-const FIELDS = "id, name, phone, is_active, created_at";
+const FIELDS = "id, name, phone, is_active, worker_type, created_at";
 
 export async function GET() {
   const guard = await requireAdmin();
@@ -25,8 +25,8 @@ export async function POST(req: Request) {
   if (!body) return fail("بيانات غير صالحة");
   const name = typeof body.name === "string" ? body.name.trim() : "";
 
-  const password = typeof body.password === "string" ? body.password : "";
-  if (name.length < 2 || name.length > 100) return fail("الاسم يجب أن يكون بين حرفين و100 حرف");
+  const password = typeof body.password === "string" ? body.password : "";\n  const workerType = body.worker_type === "support" ? "support" : body.worker_type === "regular" ? "regular" : null;
+  if (name.length < 2 || name.length > 100) return fail("الاسم يجب أن يكون بين حرفين و100 حرف");\n  if (!workerType) return fail("نوع الموظف غير صالح");
   if (password.length < 8 || password.length > 128) return fail("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
 
   const db = getSupabaseAdmin();

@@ -198,14 +198,20 @@ export async function POST(req: Request) {
       const phoneCandidates = role === "worker" ? [cleanPhone] : phoneLookupCandidates(cleanPhone);
       const accountKey = rateKey("login-account", role ?? "any", phoneCandidates[0]);
       const addressKey = rateKey("login-ip", ip);
-      const blocked = await rateHit(accountKey, RULES.loginFailPerAccount, { increment: false });
-      if (!blocked.allowed) return tooManyRequests(blocked.retryAfter);
+      // Admin sign-in must not lock the administrator out after a few mistyped attempts.
+      // Keep the IP-level flood protection for every role.
+      if (role !== "admin") {
+        const blocked = await rateHit(accountKey, RULES.loginFailPerAccount, { increment: false });
+        if (!blocked.allowed) return tooManyRequests(blocked.retryAfter);
+      }
       const addressBlocked = await rateHit(addressKey, RULES.loginPerIp, { increment: false });
       if (!addressBlocked.allowed) return tooManyRequests(addressBlocked.retryAfter);
 
       const failed = async () => {
         const [account, address] = await Promise.all([
-          rateHit(accountKey, RULES.loginFailPerAccount),
+          role === "admin"
+            ? Promise.resolve({ allowed: true, retryAfter: 0 })
+            : rateHit(accountKey, RULES.loginFailPerAccount),
           rateHit(addressKey, RULES.loginPerIp),
         ]);
         const worst = !account.allowed ? account : address;
@@ -257,7 +263,7 @@ export async function POST(req: Request) {
         return json({ error: BAD_CREDENTIALS }, 401);
       }
 
-      await rateReset(accountKey);
+      if (role !== "admin") await rateReset(accountKey);
       const accessToken = await setSession({
         id: String(existingUser.id),
         role: existingUser.role,

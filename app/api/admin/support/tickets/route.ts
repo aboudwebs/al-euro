@@ -1,4 +1,4 @@
-import { requireUser, readBody, reply, optText, dbError, isUuid } from "@/lib/account-api";
+import { requireStaffAccess } from "@/lib/admin-guard";\nimport { readBody, reply, optText, dbError, isUuid } from "@/lib/account-api";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";

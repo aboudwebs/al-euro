@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaffAccess } from "@/lib/admin-guard";
 import { clampLimit, dbFail, ok, signStored } from "@/lib/admin-api";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { ORDER_STATUSES } from "@/lib/status";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** Sham Cash queue: orders with pay_method = 'sham'. ?status=pending (default) | approved | cancelled | all */
 export async function GET(req: Request) {
-  const guard = await requireAdmin();
+  const guard = await requireStaffAccess("payments");
   if (!guard.ok) return guard.response;
 
   const url = new URL(req.url);

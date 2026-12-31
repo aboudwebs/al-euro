@@ -46,7 +46,7 @@ export async function GET() {
             cur.orders += 1;
             if (Array.isArray(order.items)) {
               for (const item of order.items) {
-                const qty = Number((item as Record<String, unknown> | null)?.qty);
+                const qty = Number((item as Record<string, unknown> | null)?.qty);
                 if (Number.isFinite(qty) && qty > 0) cur.parts += Math.floor(qty);
               }
             }

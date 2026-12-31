@@ -21,7 +21,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!guard.ok) return guard.response;
   if (!isUuid(id)) return fail("معرّف الموظف غير صالح");
   const body = await readJson(req);
-  if (!body || (typeof body.is_active !== "boolean" && body.worker_type !== "regular" && body.worker_type !== "support")) return fail("بيانات الموظف غير صالحة");\n  const updates: Record<string, unknown> = {};\n  if (typeof body.is_active === "boolean") updates.is_active = body.is_active;\n  if (body.worker_type === "regular" || body.worker_type === "support") updates.worker_type = body.worker_type;
+  if (!body || (typeof body.is_active !== "boolean" && body.worker_type !== "regular" && body.worker_type !== "support")) return fail("بيانات الموظف غير صالحة");
+  const updates: Record<string, unknown> = {};
+  if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
+  if (body.worker_type === "regular" || body.worker_type === "support") updates.worker_type = body.worker_type;
 
   const { data, error } = await getSupabaseAdmin().from("users")
     .update(updates)

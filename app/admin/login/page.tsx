@@ -54,7 +54,12 @@ export default function AdminLogin() {
           </div>
         </div>
         <input className="inp" dir="ltr" autoComplete="username" inputMode={role === "worker" ? "numeric" : "tel"} maxLength={role === "worker" ? 10 : 20} placeholder={role === "worker" ? "معرّف الموظف (8–10 أرقام)" : "رقم الموبايل"} value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        <div className="relative">\n          <input className="inp pe-12" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} required />\n          <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} className="absolute inset-y-0 end-2 flex items-center justify-center rounded-lg px-3 text-white/65 hover:text-white">\n            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}\n          </button>\n        </div>
+        <div className="relative">
+          <input className="inp pe-12" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showPassword} className="absolute inset-y-0 end-2 flex items-center justify-center rounded-lg px-3 text-white/65 hover:text-white">
+            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
+        </div>
         {needCode && (
           <input className="inp" dir="ltr" autoComplete="one-time-code" inputMode="text" maxLength={16} placeholder="رمز التطبيق (6 أرقام) أو رمز استرداد" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
         )}

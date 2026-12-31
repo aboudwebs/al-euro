@@ -27,7 +27,7 @@ import { recordReferralSignup, referralLookupAllowed, referralLookupFailed } fro
 
 export const dynamic = "force-dynamic";
 
-const USER_FIELDS = "id, role, name, phone, city, license, license_verification_status, specs, tier, debt_limit, debt_balance, cashback_balance, my_ref_code, is_active, created_at";
+const USER_FIELDS = "id, role, name, phone, city, license, license_verification_status, is_commercial_verified, specs, tier, debt_limit, debt_balance, cashback_balance, my_ref_code, is_active, created_at";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 /** Same answer for an unknown account and a wrong password, so the form cannot be used to find registered numbers. */

@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const db = getSupabaseAdmin();
     const { data, error } = await db
       .from("users")
-      .select("id, name, phone, city, specs")
+      .select("id, name, phone, city, specs, is_commercial_verified")
       .eq("role", "workshop")
       .eq("is_active", true)
       .order("name", { ascending: true });
@@ -63,7 +63,7 @@ export async function GET(req: Request) {
         let partsInOrder = 0;
         if (Array.isArray(order.items)) {
           for (const item of order.items) {
-            const qty = Number((item as Record<string, unknown> | null)?.qty);
+            const qty = Number((item as Record<String, unknown> | null)?.qty);
             if (Number.isFinite(qty) && qty > 0) {
               partsInOrder += Math.floor(qty);
             }
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
       photosByWorkshop.set(workshopId, list);
     }
 
-    const workshops = rows.map((row) => {
+    const baseWorkshops = rows.map((row) => {
       const id = String(row.id);
       const profile = profiles.get(id);
       const stats = orderStats.get(id);
@@ -117,8 +117,26 @@ export async function GET(req: Request) {
         photos: photosByWorkshop.get(id) ?? [],
         completedOrdersCount: stats?.completedOrdersCount ?? 0,
         pulledPartsCount: stats?.pulledPartsCount ?? 0,
+        isCommercialVerified: Boolean(row.is_commercial_verified),
       };
     }).filter((row) => row.name && row.phone && profiles.get(row.id)?.is_listed !== false);
+
+    const topWorkshopIds = new Set(
+      [...baseWorkshops]
+        .filter((item) => item.pulledPartsCount > 0 || item.completedOrdersCount > 0)
+        .sort(
+          (a, b) =>
+            (b.pulledPartsCount - a.pulledPartsCount) ||
+            (b.completedOrdersCount - a.completedOrdersCount),
+        )
+        .slice(0, 5)
+        .map((item) => item.id),
+    );
+
+    const workshops = baseWorkshops.map((item) => ({
+      ...item,
+      isTopWorkshop: topWorkshopIds.has(item.id),
+    }));
 
     return publicJsonResponse(req, { workshops });
   } catch (err) {

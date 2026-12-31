@@ -17,7 +17,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!body) return fail("بيانات غير صالحة");
 
   const db = getSupabaseAdmin();
-  const { data: target, error: findError } = await db.from("users").select("id, role, is_active, license, license_verification_status").eq("id", id).maybeSingle();
+  const { data: target, error: findError } = await db.from("users").select("id, role, is_active, license, license_verification_status, is_commercial_verified").eq("id", id).maybeSingle();
   if (findError) return dbFail("account lookup", findError);
   if (!target) return fail("الحساب غير موجود", 404);
   if (target.role !== "workshop" && target.role !== "marketer" && target.role !== "customer") return fail("لا يمكن تعديل هذا الحساب من هنا", 403);
@@ -30,6 +30,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return fail("يجب إكمال التحقق اليدوي من هوية الورشة قبل تفعيل الحساب", 403);
     }
     updates.is_active = body.is_active;
+  }
+  if ("is_commercial_verified" in body) {
+    if (target.role !== "workshop") return fail("توثيق السجل التجاري خاص بالورشات فقط");
+    if (typeof body.is_commercial_verified !== "boolean") return fail("قيمة توثيق السجل التجاري غير صالحة");
+    updates.is_commercial_verified = body.is_commercial_verified;
   }
   if ("license_verification_status" in body) {
     if (target.role !== "workshop" || target.license) return fail("التحقق اليدوي متاح للورشات التي لا تملك ترخيصاً فقط", 400);
@@ -61,7 +66,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
   if (!Object.keys(updates).length) return fail("لا توجد تغييرات للحفظ");
 
-  const { data, error } = await db.from("users").update(updates).eq("id", target.id).select("id, is_active, debt_limit, tier, license_verification_status, license_verification_reviewed_at").single();
+  const { data, error } = await db.from("users").update(updates).eq("id", target.id).select("id, is_active, is_commercial_verified, debt_limit, tier, license_verification_status, license_verification_reviewed_at").single();
   if (error) return dbFail("account update", error, "تعذر حفظ التعديلات");
   if (typeof updates.is_active === "boolean" && target.is_active !== updates.is_active) {
     // Switching an account off (or on) revokes every token issued before the change, so an old token cannot come back to life.

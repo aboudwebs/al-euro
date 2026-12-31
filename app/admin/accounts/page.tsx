@@ -9,6 +9,21 @@ import { ROLE_LABEL, TIER_LABEL, type Tier } from "@/lib/status";
 type Role = "all" | "workshop" | "marketer" | "customer";
 type State = "all" | "active" | "inactive";
 
+function BlueVerifiedSeal({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-label="موثّق بالسجل التجاري" className="shrink-0">
+      <path
+        fill="#0095F6"
+        d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"
+      />
+      <path
+        fill="#0B1220"
+        d="M10.54 16.2a1 1 0 0 1-.7-.29l-3.03-3.02a1 1 0 1 1 1.41-1.42l2.31 2.32 5.3-5.35a1 1 0 1 1 1.42 1.4l-6 6.07a1 1 0 0 1-.71.29z"
+      />
+    </svg>
+  );
+}
+
 function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void }) {
   const [limit, setLimit] = useState(String(Number(a.debt_limit) || 0));
   const [busy, setBusy] = useState(false);
@@ -20,6 +35,7 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
   const isWorkshop = a.role === "workshop";
   const isMarketer = a.role === "marketer";
   const isIndependentCustomer = a.role === "customer";
+  const isCommercialVerified = Boolean(a.is_commercial_verified);
   const isManualVerificationAccount = isWorkshop && !a.license;
   const needsManualVerification = isManualVerificationAccount && a.license_verification_status !== "verified";
   const dirty = isWorkshop && Number(limit) !== (Number(a.debt_limit) || 0);
@@ -63,7 +79,10 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
                 {!a.avatar_url && <div className="flex h-full w-full items-center justify-center text-lg font-bold text-white/55">{a.name.trim().charAt(0) || "و"}</div>}
               </div>
             )}
-            <h3 className="font-semibold text-white">{a.name}</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="font-semibold text-white">{a.name}</h3>
+              {isWorkshop && isCommercialVerified && <BlueVerifiedSeal size={18} />}
+            </div>
           </div>
           {isWorkshop && debtBalance > 0 && (
             <p className={`mt-1 text-xs font-semibold ${debtCycleDay !== null && debtCycleDay >= 30 ? "text-[#FF6961]" : "text-[#FF9F0A]"}`}>
@@ -80,6 +99,7 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
         <div className="flex flex-wrap gap-1.5">
           <Badge tone={isWorkshop ? "info" : "gold"}>{ROLE_LABEL[a.role]}</Badge>
           <Badge tone={a.is_active ? "ok" : "warn"}>{a.is_active ? (isIndependentCustomer ? "نشط" : "مفعّل") : (isIndependentCustomer ? "محظور" : "غير مفعّل")}</Badge>
+          {isWorkshop && isCommercialVerified && <Badge tone="info">موثّق تجارياً</Badge>}
         </div>
       </div>
 
@@ -158,6 +178,39 @@ function AccountCard({ a, onChanged }: { a: AdminAccount; onChanged: () => void 
 
       {isWorkshop && (
         <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/30 p-3 text-sm">
+          <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <BlueVerifiedSeal size={20} />
+              <div>
+                <p className="text-xs font-semibold text-white">توثيق السجل التجاري (الشارة الزرقاء)</p>
+                <p className="text-[11px] text-white/55">
+                  {isCommercialVerified ? "مفعّلة — تظهر الشارة الزرقاء بجانب اسم الورشة في التطبيق" : "غير مفعّلة — فعّلها عند التحقق من السجل التجاري"}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isCommercialVerified}
+              aria-label="توثيق السجل التجاري"
+              disabled={busy}
+              onClick={() => patch(
+                { is_commercial_verified: !isCommercialVerified },
+                isCommercialVerified ? "تم إلغاء توثيق السجل التجاري للورشة" : "تم توثيق السجل التجاري للورشة",
+              )}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:opacity-50 ${
+                isCommercialVerified
+                  ? "border-[#0095F6] bg-[#0095F6]"
+                  : "border-white/20 bg-white/10"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  isCommercialVerified ? "-translate-x-1" : "-translate-x-6"
+                }`}
+              />
+            </button>
+          </div>
           <div><p className="text-xs text-white/45">مرتبة الولاء الحالية</p><p className="font-semibold text-white">{TIER_LABEL[tier]}</p></div>
           <div><p className="text-xs text-white/45">رصيد الكاش باك المتاح</p><p className="font-semibold text-white">{money(a.cashback_balance)}</p></div>
           <div className="col-span-2"><p className="text-xs text-white/45">مشتريات دورة الـ90 يوم</p><p className="font-semibold text-white">{money(a.loyalty_season_spend)}</p></div>

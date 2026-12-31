@@ -66,6 +66,7 @@ export type AccountInfo = {
   debt_started_at?: string | null;
   referred_by_code?: string | null;
   avatar_url?: string | null;
+  is_commercial_verified?: boolean;
 };
 
 export type AdminAccount = AccountInfo & {

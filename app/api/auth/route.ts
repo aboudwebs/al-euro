@@ -27,7 +27,7 @@ import { recordReferralSignup, referralLookupAllowed, referralLookupFailed } fro
 
 export const dynamic = "force-dynamic";
 
-const USER_FIELDS = "id, role, name, phone, city, license, license_verification_status, is_commercial_verified, specs, tier, debt_limit, debt_balance, cashback_balance, my_ref_code, is_active, created_at";
+const USER_FIELDS = "id, role, name, phone, city, license, license_verification_status, is_commercial_verified, specs, tier, debt_limit, debt_balance, cashback_balance, my_ref_code, is_active, created_at, worker_type";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 /** Same answer for an unknown account and a wrong password, so the form cannot be used to find registered numbers. */
@@ -103,7 +103,7 @@ export async function GET() {
     }
 
     if (user.role === "worker") {
-      return json({ user: { id: user.id, role: user.role, name: user.name, phone: user.phone, is_active: user.is_active, created_at: user.created_at } });
+      return json({ user: { id: user.id, role: user.role, worker_type: user.worker_type === "support" ? "support" : "regular", name: user.name, phone: user.phone, is_active: user.is_active, created_at: user.created_at } });
     }
     const { data: identities, error: identityError } = await getSupabaseAdmin()
       .from("user_auth_identities")
@@ -274,7 +274,7 @@ export async function POST(req: Request) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { password_hash: _omit, ...publicUser } = existingUser;
       const safeUser = existingUser.role === "worker"
-        ? { id: existingUser.id, role: existingUser.role, name: existingUser.name, phone: existingUser.phone, is_active: existingUser.is_active, created_at: existingUser.created_at }
+        ? { id: existingUser.id, role: existingUser.role, worker_type: existingUser.worker_type === "support" ? "support" : "regular", name: existingUser.name, phone: existingUser.phone, is_active: existingUser.is_active, created_at: existingUser.created_at }
         : publicAccount(publicUser);
       const response = json({ ok: true, user: safeUser, ...(isMobileClient ? { accessToken } : {}) });
       // Explicitly attach the browser session to this exact response. This avoids relying on

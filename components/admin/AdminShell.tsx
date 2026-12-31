@@ -29,7 +29,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const path = usePathname() || "";
   const { theme, setTheme } = useTheme();
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [role, setRole] = useState<"admin" | "worker" | null>(null);\n  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
+  const [role, setRole] = useState<"admin" | "worker" | null>(null);
+  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
   const bare = path === "/admin/login" || path === "/admin/reset-password" || path.endsWith("/print");
 
   useEffect(() => {

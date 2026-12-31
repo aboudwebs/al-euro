@@ -43,7 +43,10 @@ function phoneLookupCandidates(value: string): string[] {
   else if (digits.startsWith("9") && digits.length === 9) local = `0${digits}`;
 
   if (!/^09\d{8}$/.test(local)) return [...new Set([trimmed, digits])];
-  return [...new Set([local, `+963${local.slice(1)}`, `963${local.slice(1)}`, `00963${local.slice(1)}`, digits, trimmed])];
+  // Some legacy accounts store the national number without its leading zero (e.g. 985...),
+  // while others store 09..., +9639..., 9639... or 009639... .
+  // Include every canonical form; the role filter below keeps admin/workshop accounts separate.
+  return [...new Set([local, local.slice(1), `+963${local.slice(1)}`, `963${local.slice(1)}`, `00963${local.slice(1)}`, digits, trimmed])];
 }
 
 function json(body: unknown, status = 200) {

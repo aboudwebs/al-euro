@@ -67,6 +67,10 @@ export default function WorkersPage() {
           <div className="inp flex items-center text-white/55" dir="rtl">يُولّد تلقائياً عند إنشاء الحساب</div>
         </label>
         <label className="space-y-1 text-xs text-white/65">
+          نوع الموظف
+          <select className="inp" value={workerType} onChange={(e) => setWorkerType(e.target.value as "regular" | "support")}><option value="regular">موظف عادي</option><option value="support">موظف دعم فني</option></select>
+        </label>
+        <label className="space-y-1 text-xs text-white/65">
           كلمة المرور
           <input className="inp" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} maxLength={128} required placeholder="8 أحرف على الأقل" />
         </label>

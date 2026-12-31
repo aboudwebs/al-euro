@@ -9,7 +9,8 @@ type Worker = { id: string; name: string; phone: string; is_active: boolean; wor
 export default function WorkersPage() {
   const { data, error, loading, reload } = useApi<{ workers: Worker[] }>("/api/admin/workers");
   const [name, setName] = useState("");
-    const [password, setPassword] = useState("");\n  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
+    const [password, setPassword] = useState("");
+  const [workerType, setWorkerType] = useState<"regular" | "support">("regular");
   const [busy, setBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Worker | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -23,7 +24,8 @@ export default function WorkersPage() {
     setBusy(false);
     if (!r.ok) return toast(r.error, "err");
     setName("");
-    setPassword("");\n    setWorkerType("regular");
+    setPassword("");
+    setWorkerType("regular");
     toast("تم إنشاء حساب الموظف");
     reload();
   }

@@ -21,12 +21,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!guard.ok) return guard.response;
   if (!isUuid(id)) return fail("معرّف الموظف غير صالح");
   const body = await readJson(req);
-  if (!body || typeof body.is_active !== "boolean") return fail("حالة الحساب غير صالحة");
+  if (!body || (typeof body.is_active !== "boolean" && body.worker_type !== "regular" && body.worker_type !== "support")) return fail("بيانات الموظف غير صالحة");\n  const updates: Record<string, unknown> = {};\n  if (typeof body.is_active === "boolean") updates.is_active = body.is_active;\n  if (body.worker_type === "regular" || body.worker_type === "support") updates.worker_type = body.worker_type;
 
   const { data, error } = await getSupabaseAdmin().from("users")
-    .update({ is_active: body.is_active })
+    .update(updates)
     .eq("id", id).eq("role", "worker").is("deleted_at", null)
-    .select("id, name, phone, is_active, created_at").maybeSingle();
+    .select("id, name, phone, is_active, worker_type, created_at").maybeSingle();
   if (error) return dbFail("worker update", error, "تعذر تحديث حساب الموظف");
   if (!data) return fail("حساب الموظف غير موجود", 404);
   await revokeSessions(id);

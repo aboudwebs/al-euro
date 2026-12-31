@@ -11,7 +11,12 @@ export default function SecurityPage() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [recovery, setRecovery] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);\n  const [currentPassword, setCurrentPassword] = useState("");\n  const [newPassword, setNewPassword] = useState("");\n  const [confirmPassword, setConfirmPassword] = useState("");\n  const [showPasswords, setShowPasswords] = useState(false);\n  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   async function act(body: Record<string, unknown>) {
     setBusy(true);
@@ -47,7 +52,19 @@ export default function SecurityPage() {
     }
   }
 
-  async function changePassword(e: React.FormEvent<HTMLFormElement>) {\n    e.preventDefault();\n    if (newPassword !== confirmPassword) { toast("كلمتا المرور الجديدتان غير متطابقتين", "err"); return; }\n    if (newPassword.length < 8) { toast("كلمة المرور يجب أن تكون 8 أحرف على الأقل", "err"); return; }\n    setPasswordBusy(true);\n    const r = await api<{ message?: string }>("/api/admin/password", { method: "POST", body: { currentPassword, newPassword } });\n    setPasswordBusy(false);\n    if (!r.ok) { toast(r.error, "err"); return; }\n    setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");\n    toast(r.data?.message || "تم تغيير كلمة المرور");\n  }\n\n  if (loading) return <Spinner />;
+  async function changePassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) { toast("كلمتا المرور الجديدتان غير متطابقتين", "err"); return; }
+    if (newPassword.length < 8) { toast("كلمة المرور يجب أن تكون 8 أحرف على الأقل", "err"); return; }
+    setPasswordBusy(true);
+    const r = await api<{ message?: string }>("/api/admin/password", { method: "POST", body: { currentPassword, newPassword } });
+    setPasswordBusy(false);
+    if (!r.ok) { toast(r.error, "err"); return; }
+    setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+    toast(r.data?.message || "تم تغيير كلمة المرور");
+  }
+
+  if (loading) return <Spinner />;
   if (error || !data) return <ErrorBox message={error || "تعذر التحميل"} onRetry={reload} />;
 
   return (

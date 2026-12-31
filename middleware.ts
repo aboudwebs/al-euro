@@ -48,7 +48,8 @@ async function verifySession(token?: string): Promise<Session | null> {
       payload.iat > now + 60_000 ||
       now - payload.iat > 30 * 24 * 60 * 60 * 1000
     ) { console.warn("[admin-session] payload_invalid"); return null; }
-    if (payload.workerType !== undefined && payload.workerType !== "regular" && payload.workerType !== "support") return null;\n    return { id: payload.id, role: payload.role, name: typeof payload.name === "string" ? payload.name : "", phone: typeof payload.phone === "string" ? payload.phone : "", iat: payload.iat, workerType: payload.workerType === "support" ? "support" : "regular" };
+    if (payload.workerType !== undefined && payload.workerType !== "regular" && payload.workerType !== "support") return null;
+    return { id: payload.id, role: payload.role, name: typeof payload.name === "string" ? payload.name : "", phone: typeof payload.phone === "string" ? payload.phone : "", iat: payload.iat, workerType: payload.workerType === "support" ? "support" : "regular" };
   } catch (error) {
     console.error("[admin-session] verification_exception:", error instanceof Error ? error.name : "unknown");
     return null;

@@ -32,7 +32,7 @@ export async function requireStaffAccess(scope: StaffScope): Promise<
   try { session = await getSession(); } catch { return deny("إعداد الخادم غير مكتمل", 500); }
   if (!session) return deny("يرجى تسجيل الدخول", 401);
   if (session.role !== "admin" && session.role !== "worker") return deny("غير مصرح", 403);
-  if (session.role === "worker" && !["orders", "parts"].includes(scope)) return deny("غير مصرح", 403);
+
 
   const { data: user, error } = await getSupabaseAdmin()
     .from("users").select("id, name, phone, role, is_active, worker_type").eq("id", session.id).maybeSingle();
@@ -43,7 +43,13 @@ export async function requireStaffAccess(scope: StaffScope): Promise<
   if (!user || !user.is_active || (user.role !== "admin" && user.role !== "worker") || user.role !== session.role) {
     return deny("غير مصرح: الحساب غير مفعّل أو تغيرت صلاحياته", 403);
   }
-  return { ok: true, admin: { id: String(user.id), name: user.name, phone: user.phone, role: user.role } };
+  const workerType = user.worker_type === "support" ? "support" : "regular";
+  const allowed: Record<string, StaffScope[]> = {
+    regular: ["orders", "parts"],
+    support: ["orders", "accounts", "payments", "support"],
+  };
+  if (user.role === "worker" && !allowed[workerType].includes(scope)) return deny("غير مصرح", 403);
+  return { ok: true, admin: { id: String(user.id), name: user.name, phone: user.phone, role: user.role, workerType } };
 }
 
 export async function requireAdmin(): Promise<GuardResult> {
